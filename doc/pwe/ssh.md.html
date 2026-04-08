@@ -1,0 +1,99 @@
+<h1 id="introduction">Introduction</h1>
+<p>In powershell core versions, Microsoft has introduced the &quot;Powershell Remoting over SSH concept&quot;. The main purpose of the SSH section is to use properly this powershell property with SSH keys and trying to reduce second hop issues.</p>
+<p>Another objective is to run commands into a group of SSH hosts.</p>
+<h1 id="ssh">SSH</h1>
+<h2 id="prerequisites">Prerequisites</h2>
+<p>Before doing any ssh action, you must install SSH. You can use PWE's built-in functions (please check the next chapter).</p>
+<p>It is recommended to use PWE's SSH built-in functions with a PWE agent account. Please check &quot;Agent&quot; section.</p>
+<h2 id="configuring-ssh">Configuring SSH</h2>
+<p>Here are some actions co configure SSH using PWE :</p>
+<ul>
+<li>To install SSH using PWE (mostly for windows) :</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.install
+</code></pre>
+<ul>
+<li>To configure SSH using PWE (mostly by modifying PWE/conf/sshd_config.lin for linux or PWE/conf/sshd_config.win for windows) :</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.apply
+</code></pre>
+<ul>
+<li>To remove SSH using PWE (mostly for windows) :</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.uninstall
+</code></pre>
+<h2 id="full-example">Full Example</h2>
+<p>Here are the main steps manipulate SSH with PWE :</p>
+<ul>
+<li>register a SSH host (it will perform an ssh-copy-id):</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.register @{hostname=&quot;MY_SSH_HOST&quot;;  OS=&quot;LINUX&quot;}
+</code></pre>
+<ul>
+<li>get all registered SSH hosts :</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.registered
+</code></pre>
+<ul>
+<li>unregister a SSH host :</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.unregister @{hostname=&quot;MY_SSH_HOST&quot;}
+</code></pre>
+<ul>
+<li>add 3 SSH host sessions (stored within $pwe):</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.add @{hostname=&quot;MY_SSH_HOST&quot;; size=3}
+</code></pre>
+<ul>
+<li>remove a SSH host session:</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.add @{SID=&quot;MY_SSH_HOST-2&quot;}
+</code></pre>
+<ul>
+<li>connect to a SSH host session:</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.connect @{SID=&quot;MY_SSH_HOST-0&quot;}
+</code></pre>
+<ul>
+<li>run command into a SSH host session:</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.connect @{SID=&quot;MY_SSH_HOST-0&quot;; scriptblock={ipconfig}}
+</code></pre>
+<ul>
+<li>call command for a registered ssh host :</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.call @{hostname=&quot;MY_SSH_HOST&quot;; scriptblock={ipconfig}}
+</code></pre>
+<ul>
+<li>copy file into a registered ssh host :</li>
+</ul>
+<pre><code class="language-powershell">pwe ssh.copy @{hostname=&quot;MY_SSH_HOST&quot;; path=&quot;/my/file/or/dir&quot;; destination=&quot;/my/file/or/dir&quot;}
+</code></pre>
+<h1 id="sshg-or-ssh-groups">SSHG or SSH Groups</h1>
+<h2 id="prerequisites-1">Prerequisites</h2>
+<p>In order to use SSH groups, the wanted SSH hosts should be registered with PWE.</p>
+<p>Before running any SSH command, and if you want to modify SSH options, please check PWE/conf/ssh.yaml file.</p>
+<h2 id="full-example-1">Full Example</h2>
+<p>Here are the main steps manipulate SSHG with PWE :</p>
+<ul>
+<li>register a SSHG :</li>
+</ul>
+<pre><code class="language-powershell">pwe sshg.add @{name=&quot;MY_SSHG_NAME&quot;;  hosts=@(&quot;host_a&quot;,&quot;host_b&quot;, ...)}
+</code></pre>
+<ul>
+<li>list all SSHG :</li>
+</ul>
+<pre><code class="language-powershell">pwe sshg.list @{name=&quot;MY_SSHG_NAME&quot;;  hosts=@(&quot;host_a&quot;,&quot;host_b&quot;, ...)}
+</code></pre>
+<ul>
+<li>run command into all hosts within a SSHG :</li>
+</ul>
+<pre><code class="language-powershell">pwe sshg.call @{name=&quot;MY_SSHG_NAME&quot;; scriptblock={ipconfig}}
+</code></pre>
+<ul>
+<li>unregister a SSHG :</li>
+</ul>
+<pre><code class="language-powershell">pwe sshg.remove @{name=&quot;MY_SSHG_NAME&quot;}
+</code></pre>
+<p>To dynamically modifying a SSHG, please modify PWE/store/pwe/ssh/index.yaml file.</p>
+

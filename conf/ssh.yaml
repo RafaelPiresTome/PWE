@@ -1,0 +1,6 @@
+IdentitiesOnly: "yes"
+StrictHostKeyChecking: "accept-new"
+#PreferredAuthentications: "password"
+PasswordAuthentication: "no"
+PubkeyAuthentication: "yes"
+IdentityFile: D:\PWE\conf\pwe_dps_agent

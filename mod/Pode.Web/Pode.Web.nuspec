@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>Pode.Web</id>
+    <version>1.0.0-preview2</version>
+    <authors>Matthew Kelly (Badgerati)</authors>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <licenseUrl>https://raw.githubusercontent.com/Badgerati/Pode.Web/master/LICENSE.txt</licenseUrl>
+    <projectUrl>https://github.com/Badgerati/Pode.Web</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/Badgerati/Pode.Web/master/images/icon.png</iconUrl>
+    <description>Web template framework for the Pode PowerShell web server</description>
+    <releaseNotes>https://badgerati.github.io/Pode.Web/release-notes/</releaseNotes>
+    <copyright>Copyright (c) 2020-2024 Matthew Kelly (Badgerati), licensed under the MIT License.</copyright>
+    <tags>powershell web server pode framework templates pages charts dashboard PSModule</tags>
+    <dependencies>
+      <dependency id="Pode" version="2.10.1" />
+    </dependencies>
+  </metadata>
+</package>

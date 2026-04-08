@@ -1,0 +1,53 @@
+all: |
+    pwepm
+        package
+            new				: new package; asmodule : argument to create a module package)
+            list            : 
+            data            : get package global data
+            pack			: pack a package
+            push			: push package to repository
+         /!\remove          : remove package from repository
+            install			: install a package
+            upgrade			: upgrade a package already installed
+            uninstall		: uninstall an existing package
+            test			: plays test script from a package
+        module
+            download		: download module template 
+            add				: add install module to PWE
+            suppress		: remove module from PWE
+            list			: list all 
+            import			: import module from the installed packages
+            export			: remove module from the session
+        configuration
+            get				: main pwepm configuration
+            set				: set pwepm configuration
+        installed
+            get				: get pwepm install directory settings
+            set             : set pwepm install directory settings
+            path            : set pwepm install directory path
+        repository
+            get             : get repository settings
+            new             : create new pwepm repository
+            remove          : remove pwepm repository
+        state
+            download        : download status 
+            apply           : apply a configuration file
+            get             : check if configuration file was correctly applied
+        help
+package: | 
+    package
+        new				: new package;  asmodule : argument to create a module package) 
+            pwepm package new @{name=mypackage
+            pwepm package new mypackage /path/to/store/new/package
+            pwepm package new mypackage asmodule
+            pwepm package new mypackage /path/to/store/new/package asmodule
+        pack			: pack a package
+            pwepm package pack $PackagePath
+            cd $PackagePath; pwepm package pack
+        list            :
+        push			: push package to repository
+        install			: install a package
+        upgrade			: upgrade a package already installed
+        uninstall		: uninstall an existing package
+        test			: plays test script from a package
+                        ppm package test @{name=""}

@@ -1,0 +1,4 @@
+pkg.name: PWS
+pkg.cmd: install
+svc.name: PWS
+logfile: $env:PWEInstallPath/store/pwe/log/pwe.log

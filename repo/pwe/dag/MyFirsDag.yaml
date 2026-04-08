@@ -1,0 +1,40 @@
+global:
+  name: MyFirsDag
+  hosts:
+  - localhost
+  - DPS3DX2501.dps.local
+  - DPS3DX2502.dps.local
+  - DPS3DX2503.dps.local
+list:
+- hostname: localhost
+  command: |
+    . "$PSHOME/profile.ps1"
+    import-module PWE.Core
+    pwe sshg.call @{name = "grp_3dx_work25x"; scriptblock={get-psdrive}}
+  dependencies: 
+  jid: task1
+- hostname: DPS3DX2501.dps.local
+  command:  |
+    . "$PSHOME/profile.ps1"
+    import-module PWE.PackageManager
+    ppm installed.get
+  dependencies:
+  - task1
+  jid: task2
+- hostname: DPS3DX2502.dps.local
+  command:  |
+    . "$PSHOME/profile.ps1"
+    import-module PWE.PackageManager
+    ppm installed.get
+  dependencies:
+  - task1
+  jid: task3
+- hostname: DPS3DX2503.dps.local
+  command:  |
+    . "$PSHOME/profile.ps1"
+    import-module PWE.PackageManager
+    ppm installed.get
+  dependencies:
+  - task1
+  jid: task4
+result:

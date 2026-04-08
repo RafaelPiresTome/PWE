@@ -1,0 +1,205 @@
+<h1 id="prerequisites">Prerequisites</h1>
+<hr />
+<h2 id="modules">Modules</h2>
+<p>The Following modules are prerequisites to using PWE.Core module (if they were suppressed from the &quot;mod&quot; directory) :</p>
+<ul>
+<li>powershell-yaml</li>
+<li>pode</li>
+<li>pode.web</li>
+</ul>
+<h2 id="env.yaml">env.yaml</h2>
+<p>Before installing PWE, you have to configure $env:PWEInstallPath/conf/env.yaml file.</p>
+<p>Here are the different keys of env.yaml file :</p>
+<ul>
+<li>Role [Server, Client] : Current role of PWE. &quot;Server&quot; will install and configure a PWE WebServer. &quot;Client&quot; will only configure the essential parameters for PWE.</li>
+<li>ssh [true, false] : if true, it will install ssh for PWE when running PWE's installation script and uninstall it when running PWE's uninstallation script.</li>
+<li>choco [true, false]: if true, it will install the embeded chocolatey for PWE when running PWE's installation script and uninstall it when running PWE's uninstallation script.</li>
+<li>url [http://..., https://...] : url for PWE WebServer. If the role is &quot;Client&quot;, you can specify that url so that the PWE Client can retrieve a PWE WebServer for packages, medias, ... .</li>
+<li>BinPath [$env:PWEInstallPath/bin] : Full path to PWE's &quot;bin&quot; directory. This value can be set outside $env:PWEInstallPath directory.</li>
+<li>RepoPath [$env:PWEInstallPath/rpo] : Full path to PWE's &quot;repo&quot; directory. This value can be set outside $env:PWEInstallPath directory and as a shared directory.</li>
+<li>TmpPath [$env:PWEInstallPath/tmp] : Full path to PWE's &quot;tmp&quot; directory. This value can be set outside $env:PWEInstallPath directory.</li>
+<li>ModPath [$env:PWEInstallPath/mod] : Full path to PWE's &quot;mod&quot; directory. This value can be set outside $env:PWEInstallPath directory.</li>
+<li>PWEInstallPath [$env:PWEInstallPath] : Full path to PWE's install directory. This value will be automatically calculated.</li>
+<li>DocPath [$env:PWEInstallPath/doc] : Full path to PWE's &quot;doc&quot; directory. This value can be set outside $env:PWEInstallPath directory.</li>
+<li>AppPath [$env:PWEInstallPath/app] : Full path to PWE's &quot;app&quot; directory. This value can be set outside $env:PWEInstallPath directory.</li>
+<li>pwshPath [$PSHOME] : Full path to Powershell Core's installation directory. It can be changed if Powershell Core is not installed on it's default directory.</li>
+<li>CmdPath [$env:PWEInstallPath/cmd] : Full path to PWE's &quot;cmd&quot; directory. This value can be set outside $env:PWEInstallPath directory.</li>
+<li>StorePath [$env:PWEInstallPath/store] : Full path to PWE's &quot;store&quot; directory. This value can be set outside $env:PWEInstallPath directory and as a shared directory.</li>
+<li>ProjPath [$env:PWEInstallPath/proj] : Full path to PWE's &quot;proj&quot; directory. This value can be set outside $env:PWEInstallPath directory.</li>
+<li>ConfPath [$env:PWEInstallPath/conf] : Full path to PWE's &quot;conf&quot; directory. This directory should remain inside $env:PWEInstallPath directory.</li>
+</ul>
+<h1 id="setup">Setup</h1>
+<hr />
+<h2 id="install-and-uninstall">Install and uninstall</h2>
+<p>To install PWE, use the following command :</p>
+<pre><code>$env:PWEInstallPath/cmd/Install-PWE.ps1
+</code></pre>
+<p>It will:</p>
+<ul>
+<li>Set PWEInstallPath environment variable</li>
+<li>Set the env.yaml environment file</li>
+<li>Set PWE main profile file into powershell-core's global profile</li>
+<li>Install embeded Chocolatey if the OS is a Windows one (can be skipped if choco value in the &quot;conf/env.yaml&quot; is &quot;false&quot;)</li>
+<li>Install module PWE.PackageManager</li>
+<li>Install OpenSSH (can be skipped if ssh value in the &quot;conf/env.yaml&quot; is &quot;false&quot;)</li>
+<li>Install projects having cmd/install.ps1 file within their directory. Otherwize it will be skipped</li>
+</ul>
+<p>To uninstall, replace 'Install' by 'Uninstall'.</p>
+<p>For PWE modules configuration, please check $($pwe.env.modpath)/$ModuleName/readme.md file.</p>
+<h2 id="tunning">Tunning</h2>
+<p>If you work offline, you will have some performances issues due to a certificate check that is unreacheable.</p>
+<p>To bypass it, please go to $env:PWEInstallPath/cmd and run : ./Set-PWETunning.ps1</p>
+<h2 id="add-reverse-proxy-to-pweserver">Add reverse proxy to PWEServer</h2>
+<p>Here is an example of vhost with Apache HTTPD to add https to a PWEServer:</p>
+<pre><code>### Virtual Host for PWEServer
+Listen 9020
+
+###SSL Session
+SSLSessionCache &quot;shmcb:${SRVROOT}/logs/ssl_scache(512000)&quot;
+SSLSessionCacheTimeout 300
+SSLCryptoDevice builtin
+KeepAlive On
+KeepAliveTimeout 6
+MaxKeepAliveRequests 400
+
+###Cache configuration
+CacheRoot &quot;D:\Apache24\cacheroot&quot;
+CacheEnable disk &quot;/&quot;
+CacheDirLevels 5
+CacheDirLength 2
+
+###Apache user access lock
+EnableMMAP off
+EnableSendFile on
+AcceptFilter http none
+AcceptFilter https none
+
+&lt;VirtualHost *:9020&gt;
+
+### Server name and alias	(To Adapt)
+	ServerName pwes.dps-fr.com
+	ServerAlias pwes.dps-fr.com
+	
+### ALL Log files	(To Adapt)
+	ErrorLog logs/PWES_error_log
+	TransferLog logs/PWES_access_log
+	CustomLog	logs/PWES_ssl_request_log.txt &quot;%t %h %{SSL_PROTOCOL}x %{SSL_CIPHER}x \&quot;%r\&quot; %b&quot;
+	
+### Log level Configuration
+	LogLevel warn
+	SSLEngine on
+	SSLProxyEngine On
+
+### SSL certificate and server private key	(To Adapt)
+	SSLCertificateFile D:/Apache24/conf/ssl/ca3dxserver.crt
+	SSLCertificateKeyFile D:/Apache24/conf/ssl/ca3dxserver.key
+	
+	ProxyPreserveHost On
+	ProxyRequests Off
+	ServerName www.example.com
+	ServerAlias example.com
+	ProxyPass / http://localhost:9050/
+	ProxyPassReverse / http://localhost:9050/
+	
+&lt;/VirtualHost&gt;
+</code></pre>
+<h1 id="use">Use</h1>
+<hr />
+<h2 id="pwe-alias">pwe alias</h2>
+<p>The alias is architectured as follow :</p>
+<pre><code>pwe [section] [command] [PSObject]
+</code></pre>
+<p>Command can be runned in two ways, like this :</p>
+<pre><code>pwe [section] [command] [PSObject]
+</code></pre>
+<p>Or like this :</p>
+<pre><code>[PSObject] | pwe [section] [command] 
+</code></pre>
+<h2 id="all-pwe-commands">All pwe commands</h2>
+<pre><code>pwe main 	install
+pwe main 	uninstall
+pwe main 	profile
+pwe main 	clear
+	 	
+pwe key		get
+pwe key		activate
+pwe key		deactivate
+pwe key		convert 	@{Password=[String]$Password}
+	 	
+pwe server 	install
+pwe server 	uninstall
+pwe server 	start
+pwe server 	stop
+pwe server 	restart
+pwe server 	status
+	
+pwe choco 	install
+pwe choco 	uninstall
+    
+pwe service	install 	@{Name=[String]$ServiceName; Path=[String]$PathToPSFile}
+pwe service	uninstall 	@{Name=[String]$ServiceName}
+pwe service	start 		@{Name=[String]$ServiceName}
+pwe service	stop 		@{Name=[String]$ServiceName}
+pwe service	restart 	@{Name=[String]$ServiceName}
+pwe service	status 		@{Name=[String]$ServiceName}
+		
+pwe project	install 	@{Name=[String]$ProjectName}
+pwe project	uninstall 	@{Name=[String]$ProjectName}
+pwe project	test 		@{Name=[String]$ProjectName}
+pwe project	upgrade 	@{Name=[String]$ProjectName}
+pwe project	list
+pwe project	upload 		@{Name=[String]$ProjectName}
+pwe project	remove 		@{Name=[String]$ProjectName}
+pwe project	start 		@{Name=[String]$ProjectName}
+pwe project	stop 		@{Name=[String]$ProjectName}
+pwe project	restart 	@{Name=[String]$ProjectName}
+pwe project	status 		@{Name=[String]$ProjectName}
+	 	
+pwe ssh 	install 
+pwe ssh		uninstall
+pwe ssh		register 	@{HostName=[String]$SSHHostName; Password=[string]$Password}
+pwe ssh		registered
+pwe ssh		unregister 	@{HostName=[String]$SSHHostName}
+pwe ssh		add 		@{HostName=[String]$SSHHostName; Size=[Int]$NumberOfSessions}
+pwe ssh		remove 		@{SID=[String]$SessionID}
+pwe ssh		connect 	@{SID=[String]$SessionID}
+pwe ssh		command 	@{SID=[String]$SessionID; ScriptBlock=[ScriptBlock]$ScriptBlock}
+pwe ssh		call 		@{HostName=[String]$SSHHostName; ScriptBlock=[ScriptBlock]$ScriptBlock}
+pwe ssh		copy 		@{HostName=[String]$SSHHostName; Path=[String]$Path; Destination=[String]$DestinationPath}
+	 			
+pwe sshg	add 		@{Name=[String]$GroupName; Hosts=[String[]]$ArrayOfHostnames}
+pwe sshg	remove 		@{Name=[String]$GroupName}
+pwe sshg	list
+pwe sshg	call 		@{Name=[String]$GroupName; ScriptBlock=[ScriptBlock]$ScriptBlock}
+
+pwe job 	start 		@{SID=[String]$SessionID; JID=[String]$JobID; ScriptBlock=[ScriptBlock]$ScriptBlock}
+pwe job		LoadBalance @{HostName=[String]$SSHHostName; JID=[String]$JobID; ScriptBlock=[ScriptBlock]$ScriptBlock}
+pwe job		get 		@{JID=[String]$JobID}
+pwe job		stop 		@{JID=[String]$JobID}
+pwe job		remove 		@{JID=[String]$JobID}
+
+pwe dag 	upload 		@{Path=[String]$DagYamlPath}
+pwe dag		import 		@{Name=[String]$DagName}		/!\ run dag upload first
+pwe dag		init 		@{Name=[String]$DagName}		/!\ run dag import first
+pwe dag		add 		@{Name=[String]$DagName; HostName=[String]$SSHHostName}
+pwe dag		start 		@{Name=[String]$DagName}
+pwe dag		stop 		@{Name=[String]$DagName}
+pwe dag		status 		@{Name=[String]$DagName}
+pwe dag		restart 	@{Name=[String]$DagName}
+pwe dag		retry 		@{Name=[String]$DagName; JID=[String]$JobID; Kind=[String]$NullOrRecurse}
+pwe dag		save 		@{Name=[String]$DagName}
+pwe dag		remove 		@{Name=[String]$DagName}
+pwe dag		import 		@{Name=[String]$DagName}
+pwe dag		list
+pwe dag		last 		@{Name=[String]$DagName}
+
+pwe module 	upload 		@{Name=[String]$ModuleName}
+pwe module	remove 		@{Name=[String]$ModuleName}
+pwe module	help 		@{Name=[String]$ModuleName; options=[String]$NullOrNoShow}
+
+pwe history	add  		@{Command=[String]$Command; Data=[PSObject]$InputObject}
+pwe module	get
+pwe module	clear
+
+</code></pre>
+

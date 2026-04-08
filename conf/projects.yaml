@@ -1,0 +1,22 @@
+- data:
+    local:
+      port: 9050
+      dns: localhost
+    proxy:
+      port: 9020
+      dns: localhost
+  id: pws
+  type: WEB
+  mainscript:
+  - WEB/root.ps1
+  load:
+    script: pws.profile.ps1
+    windowsassemblies: 
+    modules:
+    - PWE.Core
+    - Pode
+    - Pode.web
+    - powershell-yaml
+    - PSSQLite
+    dll: 
+

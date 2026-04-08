@@ -1,0 +1,409 @@
+<h1 id="introduction-to-pwe-commands">Introduction to PWE commands</h1>
+<p>There are two ways to run PWE :</p>
+<pre><code class="language-powershell">PS &gt; pwe $command $parameters
+PS &gt; $parameters | pwe $command
+</code></pre>
+<p>where :</p>
+<ul>
+<li>$Command is a string (please check below chapter)</li>
+<li>$Parameters is a powershell object or hashtable providing keys and values (please check below chapter)</li>
+</ul>
+<h1 id="all-commands">All commands</h1>
+<p>Here are all PWE's available commands :</p>
+<table>
+<thead>
+<tr>
+<th>Commands</th>
+<th>Description</th>
+<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>main.install</td>
+<td>Install PWE</td>
+<td></td>
+</tr>
+<tr>
+<td>main.uninstall</td>
+<td>Uninstall PWE</td>
+<td></td>
+</tr>
+<tr>
+<td>tmp.clear</td>
+<td>Clear all files inside PWE's tmp directory</td>
+<td></td>
+</tr>
+<tr>
+<td>tmp.get</td>
+<td>Get PWE's tmp directory content</td>
+<td></td>
+</tr>
+<tr>
+<td>profile.apply</td>
+<td>Apply PWE's profile as pwsh main profile file</td>
+<td></td>
+</tr>
+<tr>
+<td>profile.cat</td>
+<td>Show PWE's profile file</td>
+<td></td>
+</tr>
+<tr>
+<td>key.get</td>
+<td>Get PWE's main key</td>
+<td></td>
+</tr>
+<tr>
+<td>key.activate</td>
+<td>Import PWE license module and create a new main key</td>
+<td></td>
+</tr>
+<tr>
+<td>key.deactivate</td>
+<td>Remove pwe license module</td>
+<td></td>
+</tr>
+<tr>
+<td>key.convert</td>
+<td>Convert a string or password into encrypted string</td>
+<td>[String]$Password</td>
+</tr>
+<tr>
+<td>key.secure</td>
+<td>Convert encrypted string into secured string</td>
+<td>[String]$String</td>
+</tr>
+<tr>
+<td>key.revert</td>
+<td>Revert encrypted string into it's plain text value</td>
+<td>[String]$String</td>
+</tr>
+<tr>
+<td>server.install</td>
+<td>Install PWS</td>
+<td></td>
+</tr>
+<tr>
+<td>server.uninstall</td>
+<td>Uninstall PWS</td>
+<td></td>
+</tr>
+<tr>
+<td>server.start</td>
+<td>Start PWS service</td>
+<td></td>
+</tr>
+<tr>
+<td>server.stop</td>
+<td>Stop PWS service</td>
+<td></td>
+</tr>
+<tr>
+<td>server.restart</td>
+<td>Restart PWS service</td>
+<td></td>
+</tr>
+<tr>
+<td>server.status</td>
+<td>Get PWS service status</td>
+<td></td>
+</tr>
+<tr>
+<td>choco.install</td>
+<td>Install embedded OnPremise chocolatey</td>
+<td></td>
+</tr>
+<tr>
+<td>choco.uninstall</td>
+<td>Uninstall embedded chocolatey</td>
+<td></td>
+</tr>
+<tr>
+<td>service.install</td>
+<td>Install powershell script as a service</td>
+<td>[String]$Name; [String]$ScriptPath</td>
+</tr>
+<tr>
+<td>service.uninstall</td>
+<td>Uninstall service based on a powershell script</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>service.start</td>
+<td>Start service</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>service.stop</td>
+<td>Stop service</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>service.restart</td>
+<td>Restart service</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>service.status</td>
+<td>Get service status</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.install</td>
+<td>Run powershell project installation script</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.uninstall</td>
+<td>Run powershell project uninstallation script</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.test</td>
+<td>Run powershell project test script</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.upgrade</td>
+<td>Run powershell project upgrade script</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.list</td>
+<td>Get list of installed powershell projects</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.upload</td>
+<td>Upload powershell project from ppm installed packages</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.remove</td>
+<td>Remove powershell project from PWE</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.start</td>
+<td>Start service</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.stop</td>
+<td>Stop service</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.restart</td>
+<td>Restart service</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.status</td>
+<td>Get service status</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>agent.password</td>
+<td>Set PWE agent password before creation</td>
+<td></td>
+</tr>
+<tr>
+<td>agent.add</td>
+<td>Create PWE agent user</td>
+<td></td>
+</tr>
+<tr>
+<td>agent.remove</td>
+<td>Remove PWE agent user</td>
+<td></td>
+</tr>
+<tr>
+<td>agent.connect</td>
+<td>Connect to PWE agent user</td>
+<td></td>
+</tr>
+<tr>
+<td>ssh.install</td>
+<td>Install pwe4openssh</td>
+<td></td>
+</tr>
+<tr>
+<td>ssh.uninstall</td>
+<td>Uninstall pwe4openssh</td>
+<td></td>
+</tr>
+<tr>
+<td>ssh.apply</td>
+<td>Apply SSH configuration file</td>
+<td></td>
+</tr>
+<tr>
+<td>ssh.register</td>
+<td>Register SSH hosts</td>
+<td>[String]$HostName; [String]$OS</td>
+</tr>
+<tr>
+<td>ssh.registered</td>
+<td>Get registered SSH hosts</td>
+<td></td>
+</tr>
+<tr>
+<td>ssh.unregister</td>
+<td>Unregister SSH host</td>
+<td>[String]$HostName</td>
+</tr>
+<tr>
+<td>ssh.add</td>
+<td>Create a list of SSH Sessions</td>
+<td>[String]$HostName; [Int]$Size</td>
+</tr>
+<tr>
+<td>ssh.remove</td>
+<td>Remove SSH session from a list</td>
+<td>[String]$SID</td>
+</tr>
+<tr>
+<td>ssh.connect</td>
+<td>Connect to a SSH Session</td>
+<td>[String]$SID</td>
+</tr>
+<tr>
+<td>ssh.command</td>
+<td>Run scriptblock on a SSH Session</td>
+<td>[String]$SID; [String]$ScriptBlock</td>
+</tr>
+<tr>
+<td>ssh.call</td>
+<td>Run scriptblock directly to host without SSH session</td>
+<td>[String]$HostName; [String]$ScriptBlock</td>
+</tr>
+<tr>
+<td>ssh.copy</td>
+<td>Copy local files or directory to hostname</td>
+<td></td>
+</tr>
+<tr>
+<td>sshg.add</td>
+<td>Create a new SSHG</td>
+<td>[String]$Name; [String]$Hosts</td>
+</tr>
+<tr>
+<td>sshg.remove</td>
+<td>Remove SSHG</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>sshg.list</td>
+<td>Get all SSHG</td>
+<td></td>
+</tr>
+<tr>
+<td>sshg.call</td>
+<td>Run command to all SSHG hosts</td>
+<td>[String]$Name; [ScriptBlock]$ScriptBlock</td>
+</tr>
+<tr>
+<td>job.start</td>
+<td>Start job in a specific session</td>
+<td>[String]$SID; [String]$JID; [ScriptBlock]$ScriptBlock</td>
+</tr>
+<tr>
+<td>job.LoadBalance</td>
+<td>Start job in the first available session</td>
+<td>[String]$hostname; [String]$JID; [ScriptBlock]$ScriptBlock</td>
+</tr>
+<tr>
+<td>job.get</td>
+<td>Get job status and result</td>
+<td>[String]$JID</td>
+</tr>
+<tr>
+<td>job.stop</td>
+<td>Stop job</td>
+<td>[String]$JID</td>
+</tr>
+<tr>
+<td>job.remove</td>
+<td>Remove job</td>
+<td>[String]$JID</td>
+</tr>
+<tr>
+<td>dag.upload</td>
+<td>upload dag file</td>
+<td>[String]$Path</td>
+</tr>
+<tr>
+<td>dag.list</td>
+<td>list all dags</td>
+<td></td>
+</tr>
+<tr>
+<td>dag.get</td>
+<td>get dags file content</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.import</td>
+<td>import dag yaml</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.init</td>
+<td>Initialize dag</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.start</td>
+<td>start dag</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.status</td>
+<td>get dag status</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.restart</td>
+<td>restart dag</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.retry</td>
+<td>retry dag job</td>
+<td>[String]$Name; [String]$JID</td>
+</tr>
+<tr>
+<td>dag.save</td>
+<td>save dag results</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.stop</td>
+<td>stop dag</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.remove</td>
+<td>remove dag</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>module.upload</td>
+<td>upload module from PPM installed packages</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>module.remove</td>
+<td>remove module from PWE's main module directory</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>module.help</td>
+<td>generate and show README.md.html module file in browser</td>
+<td>[String]$Name; [bool]$Show</td>
+</tr>
+</tbody>
+</table>
+

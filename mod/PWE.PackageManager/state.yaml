@@ -1,0 +1,19 @@
+global:
+  name: MyCustomStateName
+  dependencies: 
+  - state0
+list:
+- id: MyPackage
+  ressource: PWE.PackageManager/pPackage
+  properties:
+    packagename: {{pkg.name}}
+    do: {{pkg.cmd}}
+    version: 
+    repo: 
+    input: 
+- id: httpd_up
+  ressource: PWE.PackageManager/pCommand
+  properties:
+    set: start-service -Name "{{svc.name}}"
+    get: (get-service -Name "{{svc.name}}" | select -property Name, Status)
+    test: (get-service -Name "{{svc.name}}").Status -eq "Running"

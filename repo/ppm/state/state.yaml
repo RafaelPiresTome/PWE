@@ -1,0 +1,27 @@
+list:
+- id: {{pkg.name}}_{{pkg.cmd}}
+  ressource: PWE.PackageManager/pPackage
+  roles: 
+  - ppm
+  properties:
+    packagename: {{pkg.name}}
+    do: {{pkg.cmd}}
+    version: 
+    repo: 
+    input: 
+- id: PWE_LOG
+  ressource: PWE.PackageManager/pCommand
+  roles: 
+  - pwe
+  properties:
+    set: New-Item -path {{logfile}} -ItemType File
+    get: cat {{logfile}}
+    test: test-path {{logfile}}
+- id: {{svc.name}}
+  ressource: PWE.PackageManager/pService
+  roles: 
+  - ppm
+  properties:
+    ServiceName: {{svc.name}}
+    Status: Running
+

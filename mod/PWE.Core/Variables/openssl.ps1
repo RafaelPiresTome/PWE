@@ -1,0 +1,1 @@
+$global:openssl = "$($pwe.env.apppath)/Apache24/bin/openssl.exe"

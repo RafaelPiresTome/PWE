@@ -1,0 +1,94 @@
+# Introduction to PWE commands
+There are two ways to run PWE : 
+``` powershell
+PS > pwe $command $parameters
+PS > $parameters | pwe $command
+```
+where : 
+- $Command is a string (please check below chapter)
+- $Parameters is a powershell object or hashtable providing keys and values (please check below chapter)
+
+# All commands
+Here are all PWE's available commands : 
+
+| Commands          | Description                                           | Parameters                                                 |
+|-------------------|-------------------------------------------------------|------------------------------------------------------------|
+| main.install      | Install PWE                                           |                                                            |
+| main.uninstall    | Uninstall PWE                                         |                                                            |
+| tmp.clear         | Clear all files inside PWE's tmp directory            |                                                            |
+| tmp.get           | Get PWE's tmp directory content                       |                                                            |
+| profile.apply     | Apply PWE's profile as pwsh main profile file         |                                                            |
+| profile.cat       | Show PWE's profile file                               |                                                            |
+| key.get           | Get PWE's main key                                    |                                                            |
+| key.activate      | Import PWE license module and create a new main key   |                                                            |
+| key.deactivate    | Remove pwe license module                             |                                                            |
+| key.convert       | Convert a string or password into encrypted string    | [String]$Password                                          |
+| key.secure        | Convert encrypted string into secured string          | [String]$String                                            |
+| key.revert        | Revert encrypted string into it's plain text value    | [String]$String                                            |
+| server.install    | Install PWS                                           |                                                            |
+| server.uninstall  | Uninstall PWS                                         |                                                            |
+| server.start      | Start PWS service                                     |                                                            |
+| server.stop       | Stop PWS service                                      |                                                            |
+| server.restart    | Restart PWS service                                   |                                                            |
+| server.status     | Get PWS service status                                |                                                            |
+| choco.install     | Install embedded OnPremise chocolatey                 |                                                            |
+| choco.uninstall   | Uninstall embedded chocolatey                         |                                                            |
+| service.install   | Install powershell script as a service                | [String]$Name; [String]$ScriptPath                         |
+| service.uninstall | Uninstall service based on a powershell script        | [String]$Name                                              |
+| service.start     | Start service                                         | [String]$Name                                              |
+| service.stop      | Stop service                                          | [String]$Name                                              |
+| service.restart   | Restart service                                       | [String]$Name                                              |
+| service.status    | Get service status                                    | [String]$Name                                              |
+| project.install   | Run powershell project installation script            | [String]$Name                                              |
+| project.uninstall | Run powershell project uninstallation script          | [String]$Name                                              |
+| project.test      | Run powershell project test script                    | [String]$Name                                              |
+| project.upgrade   | Run powershell project upgrade script                 | [String]$Name                                              |
+| project.list      | Get list of installed powershell projects             | [String]$Name                                              |
+| project.upload    | Upload powershell project from ppm installed packages | [String]$Name                                              |
+| project.remove    | Remove powershell project from PWE                    | [String]$Name                                              |
+| project.start     | Start service                                         | [String]$Name                                              |
+| project.stop      | Stop service                                          | [String]$Name                                              |
+| project.restart   | Restart service                                       | [String]$Name                                              |
+| project.status    | Get service status                                    | [String]$Name                                              |
+| agent.password    | Set PWE agent password before creation                |                                                            |
+| agent.add         | Create PWE agent user                                 |                                                            |
+| agent.remove      | Remove PWE agent user                                 |                                                            |
+| agent.connect     | Connect to PWE agent user                             |                                                            |
+| ssh.install       | Install pwe4openssh                                   |                                                            |
+| ssh.uninstall     | Uninstall pwe4openssh                                 |                                                            |
+| ssh.apply         | Apply SSH configuration file                          |                                                            |
+| ssh.register      | Register SSH hosts                                    | [String]$HostName; [String]$OS                             |
+| ssh.registered    | Get registered SSH hosts                              |                                                            |
+| ssh.unregister    | Unregister SSH host                                   | [String]$HostName                                          |
+| ssh.add           | Create a list of SSH Sessions                         | [String]$HostName; [Int]$Size                              |
+| ssh.remove        | Remove SSH session from a list                        | [String]$SID                                               |
+| ssh.connect       | Connect to a SSH Session                              | [String]$SID                                               |
+| ssh.command       | Run scriptblock on a SSH Session                      | [String]$SID; [String]$ScriptBlock                         |
+| ssh.call          | Run scriptblock directly to host without SSH session  | [String]$HostName; [String]$ScriptBlock                    |
+| ssh.copy          | Copy local files or directory to hostname             |                                                            |
+| sshg.add          | Create a new SSHG                                     | [String]$Name; [String]$Hosts                              |
+| sshg.remove       | Remove SSHG                                           | [String]$Name                                              |
+| sshg.list         | Get all SSHG                                          |                                                            |
+| sshg.call         | Run command to all SSHG hosts                         | [String]$Name; [ScriptBlock]$ScriptBlock                   |
+| job.start         | Start job in a specific session                       | [String]$SID; [String]$JID; [ScriptBlock]$ScriptBlock      |
+| job.LoadBalance   | Start job in the first available session              | [String]$hostname; [String]$JID; [ScriptBlock]$ScriptBlock |
+| job.get           | Get job status and result                             | [String]$JID                                               |
+| job.stop          | Stop job                                              | [String]$JID                                               |
+| job.remove        | Remove job                                            | [String]$JID                                               |
+| dag.upload        | upload dag file                                       | [String]$Path                                              |
+| dag.list          | list all dags                                         |                                                            |
+| dag.get           | get dags file content                                 | [String]$Name                                              |
+| dag.import        | import dag yaml                                       | [String]$Name                                              |
+| dag.init          | Initialize dag                                        | [String]$Name                                              |
+| dag.start         | start dag                                             | [String]$Name                                              |
+| dag.status        | get dag status                                        | [String]$Name                                              |
+| dag.restart       | restart dag                                           | [String]$Name                                              |
+| dag.retry         | retry dag job                                         | [String]$Name; [String]$JID                                |
+| dag.save          | save dag results                                      | [String]$Name                                              |
+| dag.stop          | stop dag                                              | [String]$Name                                              |
+| dag.remove        | remove dag                                            | [String]$Name                                              |
+| module.upload     | upload module from PPM installed packages             | [String]$Name                                              |
+| module.remove     | remove module from PWE's main module directory        | [String]$Name                                              |
+| module.help       | generate and show README.md module file in browser    | [String]$Name; [bool]$Show                                 |
+
+

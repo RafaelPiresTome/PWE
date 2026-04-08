@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<fileSnapshot xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <files>
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\gnupg.nupkg" checksum="B89074470AABF702B15C2EA37007B71A" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\gnupg.nuspec" checksum="C494DE2B4C87142242EEA8D7FA29F430" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\legal\LICENSE.CC0.txt" checksum="608C04CA6882A090E05852BF3153CDA4" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\legal\LICENSE.GPL2.txt" checksum="FFA10F40B98BE2C2BC9608F56827ED23" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\legal\LICENSE.LGPL21.txt" checksum="0043956830A6E2777C16AB7E2D1E00B9" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\legal\LICENSE.LGPL3.txt" checksum="9ECAC21ADE3F51F463E1C3ADA9BCDB5E" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\legal\LICENSE.other.txt" checksum="D05F425A89ADAC15ED9A6FCEE1BAE015" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\legal\LICENSE.txt" checksum="4FC9B7210671090615C4C07CE775A4FD" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\legal\VERIFICATION.txt" checksum="4C327DFD8154650A6664464452CF0C99" />
+    <file path="D:\VSCode_Work\PWES\3dx-pws\PWEServer\app/chocolatey\lib\gnupg\tools\chocolateyInstall.ps1" checksum="08306FCBC1C7F2D991365B3BF605693E" />
+  </files>
+</fileSnapshot>

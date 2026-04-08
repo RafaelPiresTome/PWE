@@ -1,0 +1,1 @@
+$script:pwes_core_path = Resolve-Path "$PSScriptRoot/../"

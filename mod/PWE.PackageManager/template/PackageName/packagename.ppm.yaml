@@ -1,0 +1,25 @@
+global:
+    name: packagename
+    kind: standard
+    version: 1.0.0
+    project:
+    url: 
+    license:
+    description: 
+    dependencies: 
+        #- name:
+        #  version:
+    extensions: 
+        #- name:
+        #  version:
+script: 
+    linux: 
+        install: lin/install.ps1
+        upgrade: lin/upgrade.ps1
+        uninstall: lin/uninstall.ps1
+        test: lin/test.ps1
+    windows:
+        install: win/install.ps1
+        upgrade: win/upgrade.ps1
+        uninstall: win/uninstall.ps1
+        test: win/test.ps1

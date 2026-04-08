@@ -1,0 +1,5 @@
+global:
+  name: toto
+pkg.name: MyPackage
+pkg.cmd: install
+svc.name: Apache2.4

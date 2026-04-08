@@ -1,0 +1,5 @@
+- name: powershell-7.4.7-1.rh.x86_64.rpm
+  path: /MS/powershell-7.4.7-1.rh.x86_64.rpm
+- name: PowerShell-7.4.7-win-x64.msi
+  path: /MS/PowerShell-7.4.7-win-x64.msi
+

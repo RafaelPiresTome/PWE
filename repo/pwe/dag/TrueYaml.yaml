@@ -1,0 +1,33 @@
+global:
+  hosts:
+  - 10.10.103.22
+  name: TrueYaml
+list:
+- hostname: 10.10.103.22
+  jid: task1
+  command: | 
+    . "$PSHOME/profile.ps1"
+    Import-module "PWE.PackageManager"
+    ppm package install @{name="MyModule"}
+  dependencies: 
+- hostname: 10.10.103.22
+  jid: task2
+  command: ls /tmp
+  dependencies:
+  - task1
+- hostname: 10.10.103.22
+  jid: task3
+  command: start-sleep -seconds 15; write-output "task3 done !"
+  dependencies:
+  - task1
+- hostname: 10.10.103.22
+  jid: task4
+  command: | 
+    . "$PSHOME/profile.ps1"
+    Import-module "PWE.PackageManager"
+    ppm package install @{name="MyPackage"}
+  dependencies:
+  - task2
+  - task3
+result:
+

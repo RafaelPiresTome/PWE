@@ -1,0 +1,1 @@
+remove-Item -Path "$PSHOME/profile.ps1" -Force

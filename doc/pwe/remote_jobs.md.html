@@ -1,0 +1,33 @@
+<h1 id="introduction">Introduction</h1>
+<p>PWE has some helpers to manage remote jobs. Thoses functions are used when running DAG functions.</p>
+<h1 id="ssh">SSH</h1>
+<h2 id="prerequisites">Prerequisites</h2>
+<p>Before doing any job action, you must ensure that you have SSH hosts registered and remote sessions created.</p>
+<h2 id="full-example">Full Example</h2>
+<p>Here are the main steps manipulate remote jobs with PWE :</p>
+<ul>
+<li>start a job on a specific Session ID (SID):</li>
+</ul>
+<pre><code class="language-powershell">pwe job.start @{SID=&quot;MY_SSH_HOST-0&quot;; JID=&quot;MY_JOB_NAME&quot;; ScriptBlock={ipconfig}}
+</code></pre>
+<ul>
+<li>start a job in the first available Session for a given hostname :</li>
+</ul>
+<pre><code class="language-powershell">pwe job.loadbalance @{hostname=&quot;MY_SSH_HOST&quot;; JID=&quot;MY_JOB_NAME&quot;; ScriptBlock={ipconfig}}
+</code></pre>
+<ul>
+<li>get a job status and result :</li>
+</ul>
+<pre><code class="language-powershell">pwe job.get @{JID=&quot;MY_JOB_NAME&quot;}
+</code></pre>
+<ul>
+<li>stop a job :</li>
+</ul>
+<pre><code class="language-powershell">pwe job.stop @{JID=&quot;MY_JOB_NAME&quot;}
+</code></pre>
+<ul>
+<li>remove a job :</li>
+</ul>
+<pre><code class="language-powershell">pwe job.remove @{JID=&quot;MY_JOB_NAME&quot;}
+</code></pre>
+

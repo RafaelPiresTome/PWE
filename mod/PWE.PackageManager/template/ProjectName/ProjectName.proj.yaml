@@ -1,0 +1,20 @@
+id: ProjectName
+# types : WPF, WEB
+type: WPF
+mainscript:
+- ProjectName.ps1
+load:
+  #Windows Integrated Assemblies to Load
+  windowsassemblies: 
+  - presentationframework
+  - System.Drawing
+  #DLL's Loaded for Material Design Style
+  dll:
+  - MaterialDesignColors.dll
+  - MaterialDesignThemes.Wpf.dll
+  modules: 
+  - PWE.Core
+  - Pode
+  - Pode.web
+  - powershell-yaml
+  script:

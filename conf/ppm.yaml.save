@@ -1,0 +1,11 @@
+install: D:\PWE\store
+source:
+  list:
+  - status: active
+    path: D:\PWE\repo
+    name: ppmrepo
+  - status: active
+    path: https://dashboard.dps.local:9020/api/v2
+    name: ppmwebrepo
+  default: ppmrepo
+

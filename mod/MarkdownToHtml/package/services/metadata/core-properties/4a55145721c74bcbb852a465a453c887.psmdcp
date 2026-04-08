@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<coreProperties xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://schemas.openxmlformats.org/package/2006/metadata/core-properties">
+  <dc:creator>WetHat</dc:creator>
+  <dc:description>A collection of PowerShell commands to convert Markdown files to static
+HTML sites in various ways.
+
+## Components packaged with this module:
+
+| Component                                       |Version | Description
+|-------------------------------------------------|--------|-----------------------------------
+| [Markdig](https://github.com/lunet-io/markdig)  | 0.25.0 | Fast Markdown processor for .NET
+| [highlight.js](https://highlightjs.org/)        | 9.17.1 | Code syntax highlighter
+| [KaTeX](https://katex.org/)                     | 0.13.11| Math typesetting
+| [Mermaid](http://mermaid-js.github.io/mermaid/) | 8.10.1 | Diagramming
+| [Svgbob](https://lib.rs/crates/svgbob_cli)      | 0.5.0  | Text based diagrammimg
+
+# Known Incompatibilities
+
+If you have have conversion projects which use the _mathematics_ extensions and
+were created with versions of this module older than 2.0.0 (i.e. 1.* or 0.*).
+See [version 2.0.0](MarkdownToHTML.md#2.0.0) release notes for upgrade instructions.</dc:description>
+  <dc:identifier>MarkdownToHtml</dc:identifier>
+  <version>2.5.0</version>
+  <keywords>Markdown HTML Converter PSModule PSIncludes_Function PSFunction_Convert-MarkdownToHTML PSFunction_Convert-MarkdownToHTMLFragment PSFunction_Convert-SvgbobToSvg PSFunction_ConvertTo-NavigationItem PSFunction_Expand-HtmlTemplate PSFunction_Find-MarkdownFiles PSFunction_New-PageHeadingNavigation PSFunction_New-SiteNavigation PSFunction_New-StaticHTMLSiteProject PSFunction_New-HTMLTemplate PSFunction_Publish-StaticHtmlSite PSFunction_Update-ResourceLinks PSCommand_Convert-MarkdownToHTML PSCommand_Convert-MarkdownToHTMLFragment PSCommand_Convert-SvgbobToSvg PSCommand_ConvertTo-NavigationItem PSCommand_Expand-HtmlTemplate PSCommand_Find-MarkdownFiles PSCommand_New-PageHeadingNavigation PSCommand_New-SiteNavigation PSCommand_New-StaticHTMLSiteProject PSCommand_New-HTMLTemplate PSCommand_Publish-StaticHtmlSite PSCommand_Update-ResourceLinks</keywords>
+  <lastModifiedBy>NuGet, Version=5.10.0.7240, Culture=neutral, PublicKeyToken=31bf3856ad364e35;Microsoft Windows NT 10.0.19043.0;.NET Framework 4.7.2</lastModifiedBy>
+</coreProperties>

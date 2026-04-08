@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>psplaceholders</id>
+    <version>0.2.0</version>
+    <authors>gogbg@outlook.com</authors>
+    <owners>Unknown</owners>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <licenseUrl>https://github.com/gogbg/psplaceholders/blob/main/LICENSE</licenseUrl>
+    <projectUrl>https://github.com/gogbg/psplaceholders</projectUrl>
+    <description>Find and replace placeholders in strings or files</description>
+    <releaseNotes>Allow ScriptBlocks in executable placeholders</releaseNotes>
+    <copyright>(c) gogbg. All rights reserved.</copyright>
+    <tags>PSModule PSIncludes_Function PSFunction_Get-PSPlaceholder PSFunction_Update-PSPlaceholder PSCommand_Get-PSPlaceholder PSCommand_Update-PSPlaceholder</tags>
+    <dependencies>
+      <dependency id="AstExtensions" version="[1.0.0.8]" />
+    </dependencies>
+  </metadata>
+</package>

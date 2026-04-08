@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2011/08/nuspec.xsd">
+  <metadata>
+    <id>PsHosts</id>
+    <version>1.2.2</version>
+    <authors>Richard Szalay</authors>
+    <owners>Richard Szalay</owners>
+    <licenseUrl>https://raw.githubusercontent.com/richardszalay/pshosts/master/LICENSE</licenseUrl>
+    <projectUrl>https://github.com/richardszalay/pshosts</projectUrl>
+    <requireLicenseAcceptance>true</requireLicenseAcceptance>
+    <description>Provides Cmdlets for manipulating the local hosts file</description>
+    <releaseNotes>* Fixed Set-HostEntry -Force (broken in 1.2.1)
+* Hostname parameter completion now works correctly on Linux (#12)
+* Added `-Loopback` and `-IPv6Loopback` parameters to Add/Set-HostEntry (#6)
+* Added `IPAddress` and `IsLoopback` properties to HostEntry (#2)</releaseNotes>
+    <copyright>(c) 2017 Richard Szalay. All rights reserved.</copyright>
+    <tags>Networking Development PSModule PSIncludes_Cmdlet PSCmdlet_Add-HostEntry PSCmdlet_Get-HostEntry PSCmdlet_Set-HostEntry PSCmdlet_Disable-HostEntry PSCmdlet_Enable-HostEntry PSCmdlet_Remove-HostEntry PSCmdlet_Test-HostEntry PSCommand_Add-HostEntry PSCommand_Get-HostEntry PSCommand_Set-HostEntry PSCommand_Disable-HostEntry PSCommand_Enable-HostEntry PSCommand_Remove-HostEntry PSCommand_Test-HostEntry</tags>
+  </metadata>
+</package>
