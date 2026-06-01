@@ -1,5 +1,19 @@
-# prerequisites
+# What is PWE ?
 
+PWE (Powershell Wide Environment) is a set of powershell usefull tools to administrate cross-platform environments with Powershell.
+It is composed of : 
+- PWE.Core module for "pwe" command : manage powershell profile, ssh and jobs with new notions like sshg (SSH Groups) and dag.
+- PWE.PackageManager module for "ppm" command : deploy packages, set states and download medias.
+
+This is an ongoing project. 
+
+To use PWE, please check the following files:
+- mod\PWE.Core\Functions\Invoke-pwe.ps1
+- mod\PWE.PackageManager\Functions\Invoke-pwepm.ps1
+
+
+# Prerequisites
+---
 ## env.yaml
 
 Before installing PWE, you have to configure $env:PWEInstallPath/conf/env.yaml file. 
@@ -54,9 +68,9 @@ If you work offline, you will have some performances issues due to a certificate
 
 To bypass it, please go to $env:PWEInstallPath/cmd and run : ./Set-PWETunning.ps1
 
-## Add reverse proxy to PWEServer
+## Add reverse proxy to PWE
 
-Here is an example of vhost with Apache HTTPD to add https to a PWEServer: 
+Here is an example of vhost with Apache HTTPD to add https to a PWE: 
 ``` apacheconf
 ### Virtual Host for PWEServer
 Listen 9020
@@ -111,7 +125,7 @@ AcceptFilter https none
 </VirtualHost>
 ```
 
-# Description of files under conf directory
+
 
 ## 
 
