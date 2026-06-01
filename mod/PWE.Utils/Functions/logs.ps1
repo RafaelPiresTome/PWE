@@ -40,25 +40,42 @@ Function Write-PWELog {
 }
 
 Function Out-PWELog {
-	[CmdletBinding()]param(
-	[Parameter(Mandatory, Position=0)]
-	[String]$Name,
-	[Parameter(Mandatory, Position=1)]
-	[ValidateSet('DEBUG','INFO','WARN','ERROR','TRACE','FATAL')]
-	[String]$Level,
-	[Parameter(Position=2, ValueFromPipeline=$true)]
-	[PSObject]$InputObject,
-	[Switch]$PSHost
-	)
-	$InputObject.Gettype()
-	$InputObject
-	if($PSHost){
-		$InputObject | foreach {Write-PWELog -String "$_" -name $Name -Level $Level -PSHost}
-	}else{
-		$InputObject | foreach {Write-PWELog -String "$_" -name $Name -Level $Level}
-	}
-}
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory, Position=0)]
+        [String]$Name,
 
+        [Parameter(Mandatory, Position=1)]
+        [ValidateSet('DEBUG','INFO','WARN','ERROR','TRACE','FATAL')]
+        [String]$Level,
+
+        [Parameter(ValueFromPipeline = $true)]
+        [PSObject]$InputObject,
+
+        [Switch]$PSHost
+    )
+
+    process {
+        if ($null -ne $InputObject) {
+
+            # Convert properly to string (handles objects, tables, etc.)
+            $lines = $InputObject | Out-String -Stream
+
+            foreach ($line in $lines) {
+                if (-not [string]::IsNullOrWhiteSpace($line)) {
+
+                    if ($PSHost) {
+                        Write-PWELog -Name $Name -Level $Level -String $line -PSHost
+                    }
+                    else {
+                        Write-PWELog -Name $Name -Level $Level -String $line
+                    }
+
+                }
+            }
+        }
+    }
+}
 
 Function Get-PWELog {
 	param(
