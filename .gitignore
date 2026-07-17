@@ -1,0 +1,7 @@
+# PWE secrets — never commit these.
+# conf/pwe.key is the master AES key that decrypts everything else PWE encrypts;
+# conf/pwe_dps_agent* is the PWE agent's SSH keypair; conf/agent.pwd is its password.
+conf/pwe.key
+conf/agent.pwd
+conf/pwe_dps_agent
+conf/pwe_dps_agent.pub
