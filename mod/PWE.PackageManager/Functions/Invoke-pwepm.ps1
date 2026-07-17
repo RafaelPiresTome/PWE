@@ -64,7 +64,11 @@ function invoke-pwepm {
 		[Parameter(Position=1, ValueFromPipeline=$true)]
 		[PSObject]$Parameters
 	)
-	switch($Command){
+
+	Write-PWELog -Name ppm -Level DEBUG -String "ppm $Command $(ConvertTo-PWERedactedString -InputObject $Parameters)"
+
+	try {
+	$result = switch($Command){
 		"package.new" {Invoke-PackageCreation -Name $Parameters.Name -Path $Parameters.Path -Kind $Parameters.Kind}
 		"package.pack" {Invoke-Packaging -path $Parameters.Path}
 		"package.list" {Get-PackageFromSource -Name $Parameters.Name -version $Parameters.Version -Kind $Parameters.Kind -repo $Parameters.Repo}
@@ -151,7 +155,7 @@ function invoke-pwepm {
 					}
 					}
 		"package.test" {
-					if(Get-PWEPMIsOK -Name $Parameters.Name -version $args[3].Version -repo $args[4].Repo -action $Command){
+					if(Get-PWEPMIsOK -Name $Parameters.Name -version $Parameters.Version -repo $Parameters.Repo -action $Command){
 						Write-PWELog -Name ppm -Level INFO -PSHost -String "testing package $($Parameters.Name) ... " 
 						Write-PWELog -Name ppm -Level INFO -PSHost -String "running test script ... " 
 						Invoke-PackageTest -Name $Parameters.Name
@@ -236,8 +240,19 @@ function invoke-pwepm {
 		# Main Section
 		
 		"main.install" { install-pwepm }
-		
+
 	}
+	}
+	catch {
+		Write-PWELog -Name ppm -Level ERROR -PSHost -String "ppm $Command failed : $($_.Exception.Message)"
+		throw
+	}
+
+	if($null -ne $result){
+		$result | Out-PWELog -Name ppm -Level DEBUG
+	}
+
+	return $result
 }
 
 New-Alias -Name ppm -Value invoke-pwepm

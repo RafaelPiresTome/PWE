@@ -101,6 +101,38 @@ Function Clear-PWELog {
 	}
 }
 
+Function ConvertTo-PWERedactedString {
+	<#
+	.SYNOPSIS
+	Renders a $Parameters object (typically a hashtable) to a loggable string, redacting sensitive keys.
+
+	.DESCRIPTION
+	Used to log what pwe/ppm were invoked with without writing secrets (passwords, keys, tokens, ...)
+	in clear text to the log files under store/pwe/log.
+	#>
+	param(
+	[PSObject]$InputObject,
+	[String[]]$SensitiveKeys = @('password','pwd','secret','key','token','apikey','credential','securestring')
+	)
+
+	if($null -eq $InputObject){ return "" }
+
+	if($InputObject -is [System.Collections.IDictionary]){
+		$safe = @{}
+		foreach($k in $InputObject.Keys){
+			if($SensitiveKeys -contains "$k".ToLower()){
+				$safe[$k] = '***REDACTED***'
+			}
+			else{
+				$safe[$k] = $InputObject[$k]
+			}
+		}
+		return ($safe | Out-String).Trim()
+	}
+
+	return ($InputObject | Out-String).Trim()
+}
+
 Function Get-PWELogList {
 	return (get-childitem "$($global:PWE_LOG_PATH)" -File | where {$_.Name -notmatch ".zip$"}).Name.replace(".log","")
 }

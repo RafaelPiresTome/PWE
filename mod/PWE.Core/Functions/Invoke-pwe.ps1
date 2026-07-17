@@ -208,7 +208,11 @@ function invoke-pwe {
 		[Parameter(Position=1, ValueFromPipeline=$true)]
 		[PSObject]$Parameters
 	)
-	switch($command){
+
+	Write-PWELog -Name pwe -Level DEBUG -String "pwe $Command $(ConvertTo-PWERedactedString -InputObject $Parameters)"
+
+	try {
+	$result = switch($command){
 		
 		# main section
 		
@@ -329,8 +333,19 @@ function invoke-pwe {
 		"module.upload" {Invoke-PWEModuleUpload -name $Parameters.Name}
 		"module.remove" {Remove-PWEModule -name $Parameters.Name}
 		"module.help" {New-ModuleMarkdown -Name $Parameters.Name -Show $Parameters.Show}
-		
+
 	}
+	}
+	catch {
+		Write-PWELog -Name pwe -Level ERROR -PSHost -String "pwe $Command failed : $($_.Exception.Message)"
+		throw
+	}
+
+	if(($null -ne $result) -and ($Command -notlike "key.*")){
+		$result | Out-PWELog -Name pwe -Level DEBUG
+	}
+
+	return $result
 }
 
 New-Alias -Name pwe -Value invoke-pwe
