@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>create-a-pwe-module.md.html</title>
+
+<style>
+
+body {
+    margin: 0;
+    padding: 2rem;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+.markdown-body {
+    box-sizing: border-box;
+    max-width: 980px;
+    margin: 0 auto;
+    line-height: 1.7;
+}
+
+.markdown-body h1,
+.markdown-body h2 {
+    border-bottom: 1px solid #d8dee4;
+    padding-bottom: .3em;
+}
+
+.markdown-body pre {
+    padding: 16px;
+    overflow: auto;
+    border-radius: 6px;
+}
+
+.markdown-body code {
+    padding: .2em .4em;
+    border-radius: 6px;
+    font-size: 85%;
+}
+
+.markdown-body table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 13px;
+}
+
+.markdown-body img {
+    max-width: 100%;
+}
+
+.markdown-body blockquote {
+    margin: 0;
+    padding: 0 1em;
+}
+
+body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body pre {
+    background-color: #f6f8fa;
+}
+
+.markdown-body code {
+    #background-color: rgba(175,184,193,0.2);
+}
+
+.markdown-body blockquote {
+    color: #57606a;
+    border-left: 0.25em solid #d0d7de;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<article class="markdown-body">
+<h1 id="creating-a-pwe-module">Creating a PWE module</h1>
+<p>PWE modules are regular PowerShell modules (<code>.psd1</code>/<code>.psm1</code>) distributed as <code>module</code>-kind <code>ppm</code> packages, so they can be published to a repository, installed on any PWE machine, and dropped into <code>mod/</code> where PowerShell picks them up automatically. This is how <code>PWE.Core</code>, <code>PWE.PackageManager</code> and <code>PWE.Utils</code> themselves are shaped.</p>
+<h2 id="scaffold-a-module-package">1. Scaffold a module package</h2>
+<pre><code class="language-powershell">ppm package.new @{Name=&quot;MyModule&quot;; Path=&quot;C:\dev&quot;; Kind=&quot;Module&quot;}
+</code></pre>
+<p>This produces <code>C:\dev\MyModule\</code>, merging two templates:</p>
+<pre><code>C:\dev\MyModule\
+├── MyModule.ppm.yaml     # kind: module — install/uninstall/upgrade/test lifecycle
+├── MyModule.psd1         # module manifest (RootModule = MyModule.psm1)
+├── MyModule.psm1         # loads Functions/ and Variables/, exports everything
+├── Classes\
+│   ├── init.ps1
+│   └── main.ps1          # loaded via ScriptsToProcess in the .psd1
+├── Functions\
+│   └── init.ps1          # put your .ps1 function files next to this
+├── Variables\
+│   └── init.ps1
+└── win\ , lin\
+    ├── install.ps1
+    ├── uninstall.ps1
+    ├── upgrade.ps1
+    └── test.ps1
+</code></pre>
+<p>If you only want the bare module skeleton (<code>.psd1</code>/<code>.psm1</code>/<code>Classes</code>/<code>Functions</code>/<code>Variables</code>, no <code>ppm</code> packaging wrapper) to hand-copy into <code>mod/</code> yourself, use <code>ppm module.download @{Path=&quot;C:\dev&quot;}</code> instead — it copies the same skeleton without the install/uninstall scripts or manifest.</p>
+<h2 id="add-your-functions">2. Add your functions</h2>
+<p>Drop one <code>.ps1</code> file per function (or per logical group) into <code>Functions\</code>. <code>MyModule.psm1</code> loads every file in <code>Functions\</code> and <code>Variables\</code> and exports everything (<code>Export-Function *</code>, <code>-Variable *</code>) — for a real module you'll usually want to trim <code>ModuleName.psm1</code> to export only what you intend to be public, the same way <code>Invoke-pwe.ps1</code>/<code>Invoke-pwepm.ps1</code> export just their alias.</p>
+<p>Update <code>MyModule.psd1</code>: fill in <code>Description</code>, <code>Author</code>, <code>ModuleVersion</code>, and <code>FunctionsToExport</code>/<code>AliasesToExport</code> if you want an explicit public surface instead of exporting everything.</p>
+<h2 id="wire-the-install-script-to-deploy-it-into-mod">3. Wire the install script to deploy it into <code>mod/</code></h2>
+<p>A module package's <code>win/install.ps1</code> typically finishes by moving itself into PWE's module path so it becomes importable everywhere:</p>
+<pre><code class="language-powershell"># win/install.ps1
+ppm module.pwe.move @{Name=&quot;MyModule&quot;}
+</code></pre>
+<p>(<code>ppm module.pwe.move</code> copies the package from <code>&lt;install&gt;/ppm/pkg/MyModule</code> into <code>$pwe.env.modpath/MyModule</code>.) <code>win/uninstall.ps1</code> should do the reverse:</p>
+<pre><code class="language-powershell"># win/uninstall.ps1
+ppm module.delete @{Name=&quot;MyModule&quot;}
+</code></pre>
+<h2 id="pack-publish-install">4. Pack, publish, install</h2>
+<p>Same as any package — see <a href="create-and-publish-a-package.md.html">Creating and publishing a package</a> for details:</p>
+<pre><code class="language-powershell">ppm package.pack @{Path=&quot;C:\dev\MyModule&quot;}
+ppm package.push @{Path=&quot;C:\dev\MyModule&quot;; Repo=&quot;ppmrepo&quot;}
+ppm package.install @{Name=&quot;MyModule&quot;}
+</code></pre>
+<p>After install, <code>MyModule</code> should be sitting in <code>mod/MyModule/</code>. Confirm it's importable:</p>
+<pre><code class="language-powershell">Import-Module MyModule
+Get-Command -Module MyModule
+</code></pre>
+<h2 id="documenting-and-removing-it">5. Documenting and removing it</h2>
+<p>Add a <code>readme.md.html</code> at the root of the module folder — <code>pwe module.help @{Name=&quot;MyModule&quot;; Show=$true}</code> renders it to HTML (via <code>Convert-MarkdownToHtmlFile</code>) and opens it in the browser, exactly like the existing <code>readme.md.html</code> files under <code>mod/PWE.Core/</code>, <code>mod/PWE.PackageManager/</code>, etc.</p>
+<p>To remove an already-deployed module from <code>mod/</code> (without touching the <code>ppm</code>-installed package):</p>
+<pre><code class="language-powershell">pwe module.remove @{Name=&quot;MyModule&quot;}
+</code></pre>
+<p>To fully uninstall the underlying package too:</p>
+<pre><code class="language-powershell">ppm package.uninstall @{Name=&quot;MyModule&quot;}
+</code></pre>
+
+</article>
+
+</body>
+</html>

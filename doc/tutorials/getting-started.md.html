@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>getting-started.md.html</title>
+
+<style>
+
+body {
+    margin: 0;
+    padding: 2rem;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+.markdown-body {
+    box-sizing: border-box;
+    max-width: 980px;
+    margin: 0 auto;
+    line-height: 1.7;
+}
+
+.markdown-body h1,
+.markdown-body h2 {
+    border-bottom: 1px solid #d8dee4;
+    padding-bottom: .3em;
+}
+
+.markdown-body pre {
+    padding: 16px;
+    overflow: auto;
+    border-radius: 6px;
+}
+
+.markdown-body code {
+    padding: .2em .4em;
+    border-radius: 6px;
+    font-size: 85%;
+}
+
+.markdown-body table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 13px;
+}
+
+.markdown-body img {
+    max-width: 100%;
+}
+
+.markdown-body blockquote {
+    margin: 0;
+    padding: 0 1em;
+}
+
+body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body pre {
+    background-color: #f6f8fa;
+}
+
+.markdown-body code {
+    #background-color: rgba(175,184,193,0.2);
+}
+
+.markdown-body blockquote {
+    color: #57606a;
+    border-left: 0.25em solid #d0d7de;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<article class="markdown-body">
+<h1 id="getting-started">Getting started</h1>
+<p>This tutorial walks through a first install of PWE on a single machine, and your first <code>pwe</code>/<code>ppm</code> commands. It assumes PowerShell 7 is already installed.</p>
+<h2 id="get-pwe-onto-the-machine">1. Get PWE onto the machine</h2>
+<p>Copy or clone the PWE repository to where it should live permanently — this location becomes <code>$env:PWEInstallPath</code>, so avoid a temporary folder. This tutorial uses <code>D:\PWE</code>.</p>
+<h2 id="choose-a-role-and-edit-confenv.yaml">2. Choose a role and edit <code>conf/env.yaml</code></h2>
+<p>Open <code>D:\PWE\conf\env.yaml</code> and decide:</p>
+<ul>
+<li><code>Role: Client</code> if this machine should only use PWE's SSH/DAG/package tooling and, optionally, talk to a remote PWE WebServer.</li>
+<li><code>Role: server</code> if this machine should also host the PWE WebServer (PWS) itself.</li>
+</ul>
+<p>For a first try on a single, standalone machine, <code>Client</code> with <code>ssh: false</code> and <code>choco: false</code> is the fastest path — you can always flip these to <code>true</code> and re-run installation later. See <a href="../installation.md.html#2-configure-confenvyaml">Installation</a> for what every key means.</p>
+<h2 id="install">3. Install</h2>
+<pre><code class="language-powershell">cd D:\PWE
+./cmd/Install-PWE.ps1
+</code></pre>
+<p>The window may re-launch elevated (Windows admin prompt) — that's expected. Let it finish; it writes a transcript to <code>tmp/pweinstall.log</code> if you need to check what happened.</p>
+<h2 id="open-a-new-powershell-session">4. Open a new PowerShell session</h2>
+<p><code>pwe</code>/<code>ppm</code> are wired into PowerShell's <em>all-users-all-hosts</em> profile, so they're only available in <strong>sessions started after</strong> installation. Close your terminal and open a fresh <code>pwsh</code> window.</p>
+<h2 id="try-your-first-commands">5. Try your first commands</h2>
+<pre><code class="language-powershell"># confirm the PWE profile is the active one
+pwe profile.cat
+
+# inspect the live PWE environment object
+$pwe.env
+
+# see what ppm considers installed
+ppm installed.get
+
+# see what package repositories are configured
+ppm repository.list
+
+# browse PWE's own log of what ppm just did
+Get-PWELog -Name ppm
+</code></pre>
+<p>If <code>$pwe.env</code> prints the hashtable you edited in <code>conf/env.yaml</code>, PWE is correctly wired into your session.</p>
+<h2 id="where-to-go-next">6. Where to go next</h2>
+<ul>
+<li><a href="../architecture.md.html">How PWE works</a> — understand <code>repo/</code> vs <code>store/</code>, packages/projects/modules, and the <code>$pwe</code> object before building anything.</li>
+<li><a href="../pwe/pwe_main.md.html">pwe command reference</a> / <a href="../ppm/ppm_main.md.html">ppm command reference</a> — full command tables.</li>
+<li><a href="create-and-publish-a-package.md.html">Creating and publishing a package</a> — package your own scripts for <code>ppm</code> to install elsewhere.</li>
+<li><a href="../pwe/ssh.md.html">SSH &amp; SSH groups</a> and <a href="../pwe/dag.md.html">DAGs</a> — if you plan to orchestrate other machines from this one.</li>
+<li><a href="../uninstallation.md.html">Uninstallation</a> — when you're done experimenting.</li>
+</ul>
+
+</article>
+
+</body>
+</html>

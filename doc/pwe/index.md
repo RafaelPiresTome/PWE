@@ -9,4 +9,9 @@ To know the possibilities offered by PWE, please check "PWE commands and princip
 - [PWE commands and principles](pwe_main.md)
 - [Focus on SSH commands](ssh.md)
 - [Focus on DAG commands](dag.md)
-- [Focus on job commands](remove_jobs.md)
+- [Focus on job commands](remote_jobs.md)
+
+# SEE ALSO
+- [Installation](../installation.md)
+- [Uninstallation](../uninstallation.md)
+- [How PWE works](../architecture.md)

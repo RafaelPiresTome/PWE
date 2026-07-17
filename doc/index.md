@@ -12,8 +12,12 @@ Without [badgerati](https://github.com/Badgerati)'s Pode modules, the package ma
 Please go check the above projects on GitHub and support them to make this project live !
 
 # INDEX
+- [Installation](installation.md)
+- [Uninstallation](uninstallation.md)
+- [How PWE works](architecture.md)
 - [PWE.Core Index](pwe/index.md)
 - [PWE.PackageManager Index](ppm/index.md)
+- [Tutorials](tutorials/index.md)
 
 # ROADMAP
 

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>create-and-publish-a-package.md.html</title>
+
+<style>
+
+body {
+    margin: 0;
+    padding: 2rem;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+.markdown-body {
+    box-sizing: border-box;
+    max-width: 980px;
+    margin: 0 auto;
+    line-height: 1.7;
+}
+
+.markdown-body h1,
+.markdown-body h2 {
+    border-bottom: 1px solid #d8dee4;
+    padding-bottom: .3em;
+}
+
+.markdown-body pre {
+    padding: 16px;
+    overflow: auto;
+    border-radius: 6px;
+}
+
+.markdown-body code {
+    padding: .2em .4em;
+    border-radius: 6px;
+    font-size: 85%;
+}
+
+.markdown-body table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 13px;
+}
+
+.markdown-body img {
+    max-width: 100%;
+}
+
+.markdown-body blockquote {
+    margin: 0;
+    padding: 0 1em;
+}
+
+body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body pre {
+    background-color: #f6f8fa;
+}
+
+.markdown-body code {
+    #background-color: rgba(175,184,193,0.2);
+}
+
+.markdown-body blockquote {
+    color: #57606a;
+    border-left: 0.25em solid #d0d7de;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<article class="markdown-body">
+<h1 id="creating-and-publishing-a-package">Creating and publishing a package</h1>
+<p>This tutorial creates a small <code>standard</code>-kind <code>ppm</code> package, publishes it to a repository, and installs/uninstalls it — the same mechanism PWE itself uses for <code>openssh4pwe</code> and <code>pws</code>. Read <a href="../architecture.md.html#4-repo-vs-store-how-packages-travel">How PWE works — repo vs. store</a> first if you haven't already.</p>
+<h2 id="scaffold-the-package">1. Scaffold the package</h2>
+<pre><code class="language-powershell">ppm package.new @{Name=&quot;my-tool&quot;; Path=&quot;C:\dev&quot;; Kind=&quot;standard&quot;}
+</code></pre>
+<p>This copies <code>mod/PWE.PackageManager/template/PackageName/</code> to <code>C:\dev\my-tool\</code> and renames its manifest to <code>my-tool.ppm.yaml</code>. You get:</p>
+<pre><code>C:\dev\my-tool\
+├── my-tool.ppm.yaml
+├── win\
+│   ├── install.ps1
+│   ├── uninstall.ps1
+│   ├── upgrade.ps1
+│   └── test.ps1
+└── lin\
+    ├── install.ps1
+    ├── uninstall.ps1
+    ├── upgrade.ps1
+    └── test.ps1
+</code></pre>
+<h2 id="fill-in-the-manifest">2. Fill in the manifest</h2>
+<p>Open <code>my-tool.ppm.yaml</code>:</p>
+<pre><code class="language-yaml">global:
+    name: my-tool
+    kind: standard
+    version: 1.0.0
+    project:
+    url:
+    license:
+    description: what my-tool does
+    dependencies:
+        #- name:
+        #  version:
+    extensions:
+        #- name:
+        #  version:
+script:
+    linux:
+        install: lin/install.ps1
+        upgrade: lin/upgrade.ps1
+        uninstall: lin/uninstall.ps1
+        test: lin/test.ps1
+    windows:
+        install: win/install.ps1
+        upgrade: win/upgrade.ps1
+        uninstall: win/uninstall.ps1
+        test: win/test.ps1
+</code></pre>
+<ul>
+<li><code>version</code> — bump it on every <code>package.pack</code>; the same name+version pair identifies a specific archive in the repo index.</li>
+<li><code>dependencies</code> — other <code>ppm</code> package names/versions to install first (<code>ppm package.install</code> walks these automatically).</li>
+<li><code>extensions</code> — PowerShell modules to import for the duration of install/uninstall/test (imported before the script runs, removed after).</li>
+</ul>
+<h2 id="write-the-installuninstalltest-scripts">3. Write the install/uninstall/test scripts</h2>
+<p>Edit <code>win/install.ps1</code> (and <code>lin/install.ps1</code> if you support Linux). These are dot-sourced directly, so anything they define or run executes in the caller's scope — keep them idempotent. For example:</p>
+<pre><code class="language-powershell"># win/install.ps1
+Copy-Item -Path &quot;$PSScriptRoot\..\bin\my-tool.exe&quot; -Destination &quot;$($pwe.env.BinPath)\my-tool.exe&quot; -Force
+</code></pre>
+<pre><code class="language-powershell"># win/uninstall.ps1
+Remove-Item -Path &quot;$($pwe.env.BinPath)\my-tool.exe&quot; -Force -ErrorAction SilentlyContinue
+</code></pre>
+<pre><code class="language-powershell"># win/test.ps1
+if (-not (Test-Path &quot;$($pwe.env.BinPath)\my-tool.exe&quot;)) { throw &quot;my-tool.exe missing after install&quot; }
+</code></pre>
+<p>Leaving a script empty is valid (PWE's own <code>pws</code> package ships an empty <code>uninstall.ps1</code>), but means that lifecycle step does nothing.</p>
+<h2 id="pack-it">4. Pack it</h2>
+<p>From the package's parent directory:</p>
+<pre><code class="language-powershell">ppm package.pack @{Path=&quot;C:\dev\my-tool&quot;}
+</code></pre>
+<p>This <code>tar</code>s the folder into <code>my-tool.1.0.0.tgz</code> next to it and computes its hash.</p>
+<h2 id="publish-it-to-a-repository">5. Publish it to a repository</h2>
+<pre><code class="language-powershell">ppm repository.list                              # see configured sources
+ppm package.push @{Path=&quot;C:\dev\my-tool&quot;; Repo=&quot;ppmrepo&quot;}
+</code></pre>
+<p><code>ppm package.push</code> adds <code>my-tool</code> (with its version and hash) to the target repository's <code>&lt;repo-path&gt;/ppm/pkg/index.yaml</code> and copies the <code>.tgz</code> alongside it. Any machine that has that repository registered (<code>ppm repository.new</code>) and active (<code>ppm repository.enable</code>) can now find it.</p>
+<h2 id="install-test-and-uninstall-it">6. Install, test, and uninstall it</h2>
+<pre><code class="language-powershell">ppm package.install @{Name=&quot;my-tool&quot;}
+ppm installed.get | Where-Object Name -eq &quot;my-tool&quot;
+ppm package.test @{Name=&quot;my-tool&quot;}
+ppm package.uninstall @{Name=&quot;my-tool&quot;}
+</code></pre>
+<p><code>package.install</code> unpacks the archive into <code>&lt;install&gt;/ppm/pkg/my-tool/</code> (where <code>&lt;install&gt;</code> is <code>conf/ppm.yaml</code>'s <code>install</code> key), installs declared dependencies, runs <code>win/install.ps1</code> (or <code>lin/install.ps1</code>), runs <code>win/test.ps1</code>, and records the package in the local installed index. <code>package.uninstall</code> reverses it.</p>
+<h2 id="upgrading-later">7. Upgrading later</h2>
+<p>Bump <code>version</code> in the manifest, re-pack, re-push, then:</p>
+<pre><code class="language-powershell">ppm package.upgrade @{Name=&quot;my-tool&quot;}
+</code></pre>
+<p>This removes the previously installed version and installs the new one, running <code>upgrade.ps1</code> instead of <code>install.ps1</code>.</p>
+<h2 id="package-kinds-recap">Package kinds recap</h2>
+<ul>
+<li><code>standard</code> (what this tutorial built) — arbitrary install/uninstall/upgrade/test scripts.</li>
+<li><code>module</code> — see <a href="create-a-pwe-module.md.html">Creating a PWE module</a>.</li>
+<li><code>project</code> — a runnable WPF/WEB app deployed under <code>proj/</code> (PWE's own <code>pws</code> server is one); see <a href="../pwe/pwe_main.md.html"><code>pwe project.*</code> commands</a>.</li>
+</ul>
+
+</article>
+
+</body>
+</html>

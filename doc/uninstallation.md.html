@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>uninstallation.md.html</title>
+
+<style>
+
+body {
+    margin: 0;
+    padding: 2rem;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+.markdown-body {
+    box-sizing: border-box;
+    max-width: 980px;
+    margin: 0 auto;
+    line-height: 1.7;
+}
+
+.markdown-body h1,
+.markdown-body h2 {
+    border-bottom: 1px solid #d8dee4;
+    padding-bottom: .3em;
+}
+
+.markdown-body pre {
+    padding: 16px;
+    overflow: auto;
+    border-radius: 6px;
+}
+
+.markdown-body code {
+    padding: .2em .4em;
+    border-radius: 6px;
+    font-size: 85%;
+}
+
+.markdown-body table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 13px;
+}
+
+.markdown-body img {
+    max-width: 100%;
+}
+
+.markdown-body blockquote {
+    margin: 0;
+    padding: 0 1em;
+}
+
+body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body pre {
+    background-color: #f6f8fa;
+}
+
+.markdown-body code {
+    #background-color: rgba(175,184,193,0.2);
+}
+
+.markdown-body blockquote {
+    color: #57606a;
+    border-left: 0.25em solid #d0d7de;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<article class="markdown-body">
+<h1 id="uninstallation">Uninstallation</h1>
+<p>There are three levels of removal, from lightest to heaviest:</p>
+<ol>
+<li><strong>Standard uninstall</strong> — removes what <code>main.install</code> set up (server, SSH, Chocolatey, environment variable). Leaves your data (installed packages, projects, logs, SSH registrations, DAGs) in place.</li>
+<li><strong>Complete uninstall</strong> — standard uninstall <em>plus</em> wiping all PWE-managed data (packages, projects, SSH groups/hosts, tmp files, Chocolatey packages).</li>
+<li><strong>Manual cleanup</strong> — removing the PWE folder and the PowerShell profile PWE installed, for when you want no trace of PWE left on the machine at all.</li>
+</ol>
+<h2 id="standard-uninstallation">1. Standard uninstallation</h2>
+<pre><code class="language-powershell">&amp; &quot;$env:PWEInstallPath/cmd/Uninstall-PWE.ps1&quot;
+</code></pre>
+<p>This self-elevates if needed and calls <code>pwe main.uninstall</code>, which runs <code>Uninstall-PWE</code> (defined in <a href="../mod/PWE.Core/Functions/main/Uninstall-PWE.ps1"><code>mod/PWE.Core/Functions/main/Uninstall-PWE.ps1</code></a>). In order, it:</p>
+<ol>
+<li>Starts a transcript log at <code>tmp/pweuninstall.log</code>.</li>
+<li>Re-applies PWE's profile (<code>pwe profile.apply</code>) to make sure <code>pwe</code>/<code>ppm</code> are available for the rest of the script.</li>
+<li>Uninstalls OpenSSH via <code>ppm package.uninstall @{name=&quot;openssh4pwe&quot;}</code> if <code>conf/env.yaml</code> has <code>ssh: true</code>.</li>
+<li>If <code>Role: server</code>, uninstalls the PWS service (<code>pwe server.uninstall</code>) and deactivates the PWE license key (<code>pwe key.deactivate</code>).</li>
+<li>Uninstalls the embedded Chocolatey if <code>choco: true</code>.</li>
+<li>Removes the machine-wide <code>PWEInstallPath</code> environment variable.</li>
+<li>Stops the transcript.</li>
+</ol>
+<p><strong>What this does <em>not</em> do:</strong> it does not touch <code>ppm</code>-installed packages/projects (other than <code>pws</code> if you were a server), does not remove SSH host registrations or SSH groups, does not clear <code>tmp/</code>, and does not remove <code>conf/pwe.profile.ps1</code> from PowerShell's all-users profile file — so <code>pwe</code>/<code>ppm</code> generally remain callable until you also run the steps below or delete the profile.</p>
+<h2 id="complete-uninstallation">2. Complete uninstallation</h2>
+<p>To also strip every package, project, SSH registration and temporary file PWE manages, run <code>Clear-PWEDirectories.ps1</code> <strong>before</strong> the standard uninstall (it uses <code>pwe</code>/<code>ppm</code> commands, so PWE still needs to be functional at this point).</p>
+<p>If you created a PWE agent account (<code>pwe agent.add</code>, see <code>conf/env.yaml</code>'s <code>agent</code> key), remove it first — neither <code>Clear-PWEDirectories.ps1</code> nor <code>Uninstall-PWE.ps1</code> does this for you:</p>
+<pre><code class="language-powershell">pwe agent.remove
+</code></pre>
+<p>Then:</p>
+<pre><code class="language-powershell">cd $env:PWEInstallPath/cmd
+./Clear-PWEDirectories.ps1
+</code></pre>
+<p>This script (see <a href="../cmd/Clear-PWEDirectories.ps1"><code>cmd/Clear-PWEDirectories.ps1</code></a>):</p>
+<ol>
+<li>Uninstalls every registered PWE project (<code>pwe project.list</code> → <code>pwe project.uninstall</code>).</li>
+<li>Removes every SSH group (<code>pwe sshg.list</code> → <code>pwe sshg.remove</code>).</li>
+<li>Unregisters every SSH host (<code>pwe ssh.registered</code> → <code>pwe ssh.unregister</code>).</li>
+<li>Uninstalls every <code>ppm</code>-installed package (<code>ppm installed.get</code> → <code>ppm package.uninstall</code>), unless <code>-SkipPackages</code> is passed.</li>
+<li>Uninstalls every local Chocolatey package (<code>choco list --local-only</code> → <code>choco uninstall</code>), unless <code>-SkipChoco</code> is passed.</li>
+<li>Clears <code>tmp/</code>, <code>store/pwe/proj/</code>, <code>app/chocolatey/lib-bkp/</code> and <code>app/chocolatey/logs/</code>.</li>
+</ol>
+<p>Optional switches:</p>
+<pre><code class="language-powershell">./Clear-PWEDirectories.ps1 -SkipPackages   # keep ppm-installed packages
+./Clear-PWEDirectories.ps1 -SkipChoco      # keep Chocolatey packages
+</code></pre>
+<p>Then run the standard uninstall as described above:</p>
+<pre><code class="language-powershell">&amp; &quot;$env:PWEInstallPath/cmd/Uninstall-PWE.ps1&quot;
+</code></pre>
+<h2 id="removing-every-trace-profile-install-directory">3. Removing every trace (profile + install directory)</h2>
+<p>The standard/complete uninstall never deletes the PowerShell profile file PWE copied itself into, and never deletes the PWE folder itself (since it's your working copy). To finish the job:</p>
+<p><strong>Remove the PWE profile from PowerShell:</strong></p>
+<pre><code class="language-powershell">&amp; &quot;$env:PWEInstallPath/cmd/Remove-PSProfile.ps1&quot;
+</code></pre>
+<p>This deletes <code>$PROFILE.AllUsersAllHosts</code> (i.e. <code>$PSHOME/profile.ps1</code>) outright — see <a href="../cmd/Remove-PSProfile.ps1"><code>cmd/Remove-PSProfile.ps1</code></a>. After this, <code>pwe</code> and <code>ppm</code> will no longer be available in new PowerShell sessions. If other tools rely on the all-users-all-hosts profile, back it up first.</p>
+<p><strong>Delete the install directory:</strong></p>
+<p>Once uninstalled and the profile removed, the <code>PWE</code> folder (e.g. <code>D:\PWE</code>) itself can be deleted like any other folder. Do this manually — PWE never deletes its own install directory, and if <code>RepoPath</code>/<code>StorePath</code> point outside <code>PWEInstallPath</code> (a shared location), make sure that's what you intend before removing it, since other PWE clients may depend on it.</p>
+<p><strong>Leftover Windows registry tweaks:</strong> if you ever ran <code>cmd/Set-PWETunning.ps1</code> or <code>cmd/Set-PWSHAsDefaultSSHShell.ps1</code>, note that no script reverts them. Manually review/remove <code>HKLM:\SOFTWARE\Policies\Microsoft\SystemCertificates\ChainEngine\Config</code> and the <code>DefaultShell</code> value under <code>HKLM:\SOFTWARE\OpenSSH</code> if you want a fully pristine machine.</p>
+<h2 id="recommended-order">Recommended order</h2>
+<p>For a full, clean removal:</p>
+<pre><code class="language-powershell">pwe agent.remove                  # 1. remove the PWE agent account, if one was created
+
+cd $env:PWEInstallPath/cmd
+./Clear-PWEDirectories.ps1        # 2. wipe packages/projects/SSH/tmp data
+./Uninstall-PWE.ps1               # 3. uninstall server/ssh/choco, unset env var
+./Remove-PSProfile.ps1            # 4. remove PWE from the pwsh profile
+# 5. manually delete the PWE folder
+# 6. (optional) review the registry tweaks mentioned above
+</code></pre>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="architecture.md.html">How PWE works</a> — to understand what each directory holds before deciding what to keep or wipe.</li>
+<li><a href="installation.md.html">Installation</a> — to reinstall afterwards.</li>
+</ul>
+
+</article>
+
+</body>
+</html>

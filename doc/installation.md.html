@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>installation.md.html</title>
+
+<style>
+
+body {
+    margin: 0;
+    padding: 2rem;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+.markdown-body {
+    box-sizing: border-box;
+    max-width: 980px;
+    margin: 0 auto;
+    line-height: 1.7;
+}
+
+.markdown-body h1,
+.markdown-body h2 {
+    border-bottom: 1px solid #d8dee4;
+    padding-bottom: .3em;
+}
+
+.markdown-body pre {
+    padding: 16px;
+    overflow: auto;
+    border-radius: 6px;
+}
+
+.markdown-body code {
+    padding: .2em .4em;
+    border-radius: 6px;
+    font-size: 85%;
+}
+
+.markdown-body table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 13px;
+}
+
+.markdown-body img {
+    max-width: 100%;
+}
+
+.markdown-body blockquote {
+    margin: 0;
+    padding: 0 1em;
+}
+
+body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body pre {
+    background-color: #f6f8fa;
+}
+
+.markdown-body code {
+    #background-color: rgba(175,184,193,0.2);
+}
+
+.markdown-body blockquote {
+    color: #57606a;
+    border-left: 0.25em solid #d0d7de;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<article class="markdown-body">
+<h1 id="installation">Installation</h1>
+<p>This page describes how to install PWE (Powershell Wide Environment) from a clone/copy of this repository.</p>
+<h2 id="prerequisites">1. Prerequisites</h2>
+<p>PWE runs on <a href="https://github.com/powershell/powershell">PowerShell 7+ (pwsh)</a>, on Windows or Linux.</p>
+<p>Before running the installer, copy or clone the whole <code>PWE</code> folder to the location where you want it to live permanently (this becomes <code>$env:PWEInstallPath</code>). Do not run the installer from a temporary location: the path you install from is the path PWE will use forever, unless you edit <code>conf/env.yaml</code> afterwards and re-run installation.</p>
+<h2 id="configure-confenv.yaml">2. Configure <code>conf/env.yaml</code></h2>
+<p><code>conf/env.yaml</code> is read on every PWE session (it is loaded into <code>$pwe.env</code> by <code>conf/pwe.profile.ps1</code>). Edit it <strong>before</strong> installing:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Role</code></td>
+<td><code>Server</code> | <code>Client</code></td>
+<td><code>Server</code> installs and configures a PWE WebServer (PWS) locally. <code>Client</code> only configures the essential PWE parameters and talks to a remote PWS through <code>url</code>.</td>
+</tr>
+<tr>
+<td><code>ssh</code></td>
+<td><code>true</code> | <code>false</code></td>
+<td>If <code>true</code>, installs the <code>openssh4pwe</code> package during <code>main.install</code> and removes it during <code>main.uninstall</code>.</td>
+</tr>
+<tr>
+<td><code>choco</code></td>
+<td><code>true</code> | <code>false</code></td>
+<td>If <code>true</code>, installs/uninstalls the embedded, on-premise Chocolatey with PWE.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td><code>http://...</code> or <code>https://...</code></td>
+<td>URL of a PWE WebServer. Used as the default remote repository (<code>ppmwebrepo</code>) so a <code>Client</code> role can fetch packages/media/modules.</td>
+</tr>
+<tr>
+<td><code>PWEInstallPath</code></td>
+<td>auto</td>
+<td>Full path to the PWE install directory. Computed automatically from where the installer runs; you normally don't set it by hand.</td>
+</tr>
+<tr>
+<td><code>BinPath</code>, <code>RepoPath</code>, <code>TmpPath</code>, <code>ModPath</code>, <code>DocPath</code>, <code>AppPath</code>, <code>CmdPath</code>, <code>StorePath</code>, <code>ProjPath</code>, <code>ConfPath</code></td>
+<td>paths</td>
+<td>Full paths to PWE's respective subdirectories. Each can be moved outside <code>PWEInstallPath</code> (for example onto a shared drive), except <code>ConfPath</code> which must stay inside the install directory. <code>RepoPath</code> and <code>StorePath</code> are good candidates for a shared/network location in multi-machine setups.</td>
+</tr>
+<tr>
+<td><code>pwshPath</code></td>
+<td>path, default <code>$PSHOME</code></td>
+<td>Path to the PowerShell 7 installation. Change it only if <code>pwsh</code> is not installed in its default location.</td>
+</tr>
+</tbody>
+</table>
+<p>Any path left unset is filled in automatically (relative to <code>PWEInstallPath</code>) the first time you install — see <a href="architecture.md.html#2-from-a-plain-powershell-session-to-a-pwe-session">How PWE works</a>.</p>
+<h2 id="run-the-installer">3. Run the installer</h2>
+<pre><code class="language-powershell">&amp; &quot;$env:PWEInstallPath/cmd/Install-PWE.ps1&quot;
+</code></pre>
+<p>If <code>$env:PWEInstallPath</code> is not yet set, run the script from inside the PWE folder instead — it resolves its own parent directory as the install path:</p>
+<pre><code class="language-powershell">cd D:\PWE
+./cmd/Install-PWE.ps1
+</code></pre>
+<p>The script self-elevates (re-launches itself as Administrator on Windows) if needed, then loads <code>conf/pwe.profile.ps1</code> and calls <code>pwe main.install</code>, which in turn runs <code>Install-PWE</code> (defined in <a href="../mod/PWE.Core/Functions/main/Install-PWE.ps1"><code>mod/PWE.Core/Functions/main/Install-PWE.ps1</code></a>). In order, it:</p>
+<ol>
+<li>Starts a transcript log at <code>tmp/pweinstall.log</code>.</li>
+<li>Sets the machine-wide <code>PWEInstallPath</code> environment variable.</li>
+<li>Writes back <code>conf/env.yaml</code> with any auto-computed paths filled in.</li>
+<li>Copies <code>conf/pwe.profile.ps1</code> over PowerShell's all-users-all-hosts profile (<code>$PROFILE.AllUsersAllHosts</code>) and loads it, so <code>pwe</code>/<code>ppm</code> become available in every new PowerShell session on the machine.</li>
+<li>Installs the embedded Chocolatey if <code>Role</code>/<code>choco</code> allow it (Windows only).</li>
+<li>Installs the <code>PWE.PackageManager</code> module (<code>Install-PWEModule -Name PWE.PackageManager</code>), which registers the <code>ppm</code> alias and, through its own <code>tools/install.ps1</code>, runs <code>ppm main.install</code> to synchronize repositories and the local install index.</li>
+<li>Installs OpenSSH via <code>ppm package.install @{name=&quot;openssh4pwe&quot;}</code> if <code>ssh: true</code> (Windows only).</li>
+<li>If <code>Role: server</code>, activates the PWE license key and installs the PWE WebServer (PWS) as a background service — see <a href="pwe/pwe_main.md.html"><code>pwe server.*</code> commands</a>.</li>
+<li>Stops the transcript.</li>
+</ol>
+<h2 id="verify-the-installation">4. Verify the installation</h2>
+<p>Open a <strong>new</strong> PowerShell 7 session (so the updated profile is picked up) and run:</p>
+<pre><code class="language-powershell">pwe profile.cat        # prints the active pwsh profile — should match conf/pwe.profile.ps1
+ppm installed.get       # lists packages ppm considers installed
+pwe server.status       # only meaningful if Role: server
+</code></pre>
+<h2 id="offline-tuning">5. Offline tuning</h2>
+<p>If the machine has no internet access, certificate-chain revocation checks can add multi-second delays to every HTTPS call PWE makes. To bypass this:</p>
+<pre><code class="language-powershell">cd $env:PWEInstallPath/cmd
+./Set-PWETunning.ps1
+</code></pre>
+<p>This sets <code>ChainUrlRetrievalTimeoutMilliseconds</code> / <code>ChainRevAccumulativeUrlRetrievalTimeoutMilliseconds</code> to 100 ms under <code>HKLM:\SOFTWARE\Policies\Microsoft\SystemCertificates\ChainEngine\Config</code> (Windows only, requires admin rights).</p>
+<h2 id="exposing-pws-behind-a-reverse-proxy-optional">6. Exposing PWS behind a reverse proxy (optional)</h2>
+<p>If <code>Role: server</code>, PWS listens locally (default <code>http://localhost:9050/</code>). To expose it over HTTPS, put a reverse proxy such as Apache HTTPD in front of it. See the example vhost configuration in the <a href="../readme.md.html#add-reverse-proxy-to-pwe">project readme</a>.</p>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li><a href="architecture.md.html">How PWE works</a> — understand the folders and the <code>$pwe</code> object before going further.</li>
+<li><a href="pwe/pwe_main.md.html">Using the <code>pwe</code> alias</a> and <a href="ppm/ppm_main.md.html">using the <code>ppm</code> alias</a>.</li>
+<li><a href="tutorials/index.md.html">Tutorials</a> for step-by-step, task-oriented guides.</li>
+<li><a href="uninstallation.md.html">Uninstalling PWE</a> when you need to remove it.</li>
+</ul>
+
+</article>
+
+</body>
+</html>

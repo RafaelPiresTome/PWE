@@ -7,6 +7,8 @@ It is composed of :
 
 This is an ongoing project. 
 
+Full documentation (installation, uninstallation, how PWE works, `pwe`/`ppm` command references, tutorials) lives in [doc/index.md](doc/index.md).
+
 To use PWE, please check the following files:
 - mod\PWE.Core\Functions\Invoke-pwe.ps1
 - mod\PWE.PackageManager\Functions\Invoke-pwepm.ps1

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>architecture.md.html</title>
+
+<style>
+
+body {
+    margin: 0;
+    padding: 2rem;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+.markdown-body {
+    box-sizing: border-box;
+    max-width: 980px;
+    margin: 0 auto;
+    line-height: 1.7;
+}
+
+.markdown-body h1,
+.markdown-body h2 {
+    border-bottom: 1px solid #d8dee4;
+    padding-bottom: .3em;
+}
+
+.markdown-body pre {
+    padding: 16px;
+    overflow: auto;
+    border-radius: 6px;
+}
+
+.markdown-body code {
+    padding: .2em .4em;
+    border-radius: 6px;
+    font-size: 85%;
+}
+
+.markdown-body table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 13px;
+}
+
+.markdown-body img {
+    max-width: 100%;
+}
+
+.markdown-body blockquote {
+    margin: 0;
+    padding: 0 1em;
+}
+
+body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body pre {
+    background-color: #f6f8fa;
+}
+
+.markdown-body code {
+    #background-color: rgba(175,184,193,0.2);
+}
+
+.markdown-body blockquote {
+    color: #57606a;
+    border-left: 0.25em solid #d0d7de;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<article class="markdown-body">
+<h1 id="how-pwe-works">How PWE works</h1>
+<p>This page explains the internals: the directory layout, how a PowerShell session becomes &quot;PWE-aware&quot;, the <code>$pwe</code> object, the <code>pwe</code>/<code>ppm</code> command dispatchers, and the repo/store package model. Read this before writing your own packages, modules or DAGs.</p>
+<h2 id="directory-layout">1. Directory layout</h2>
+<table>
+<thead>
+<tr>
+<th>Directory</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>conf/</code></td>
+<td>PWE's own configuration: <code>env.yaml</code> (paths &amp; role), <code>ppm.yaml</code> (repository sources), <code>pwe.yaml</code> (product metadata), <code>pwe.profile.ps1</code> (the script installed as the machine's PowerShell profile), <code>projects.yaml</code> (registered projects), <code>ssh.yaml</code> / <code>sshd_config.*</code> (SSH settings), <code>pwe.key</code> / <code>agent.pwd</code> / <code>pwe_dps_agent*</code> (keys and agent credentials). Must stay inside <code>PWEInstallPath</code>.</td>
+</tr>
+<tr>
+<td><code>mod/</code></td>
+<td>PowerShell modules, added to <code>$env:PSModulePath</code>. Contains PWE's own modules (<code>PWE.Core</code>, <code>PWE.PackageManager</code>, <code>PWE.Utils</code>, <code>PWE.Developper</code>) and third-party/vendored modules (<code>Pode</code>, <code>Pode.Web</code>, <code>powershell-yaml</code>, <code>PSSQLite</code>, …).</td>
+</tr>
+<tr>
+<td><code>repo/</code></td>
+<td>The <strong>package catalog</strong> — a source of truth for what packages/DAGs <em>can</em> be installed. <code>repo/ppm/pkg/index.yaml</code> lists available <code>.tgz</code> packages and their hashes; <code>repo/pwe/dag/</code> holds uploadable DAG yaml definitions. Can be a shared/network path so several machines publish to and install from the same catalog.</td>
+</tr>
+<tr>
+<td><code>store/</code></td>
+<td>The <strong>local working state</strong> — what is actually installed/running on <em>this</em> machine. <code>store/ppm/pkg/</code> holds unpacked installed packages and <code>store/ppm/pkg/index.yaml</code> (the local installed-package index); <code>store/pwe/proj/</code> holds installed project instances; <code>store/pwe/dag/</code> holds saved DAG run results; <code>store/pwe/log/</code> holds all <code>*.log</code> files written via <code>Write-PWELog</code>; <code>store/pwe/db/</code> holds local databases (e.g. for PWS via PSSQLite).</td>
+</tr>
+<tr>
+<td><code>proj/</code></td>
+<td>Working copies of installed <strong>projects</strong> (PWE.Core's notion of a runnable app/service, e.g. <code>pws</code> — the PWE WebServer). Each subfolder has a <code>&lt;name&gt;.proj.yaml</code> describing its type (<code>WPF</code>/<code>WEB</code>), main script and module dependencies.</td>
+</tr>
+<tr>
+<td><code>cmd/</code></td>
+<td>Standalone entry-point scripts you run directly: <code>Install-PWE.ps1</code>, <code>Uninstall-PWE.ps1</code>, <code>Clear-PWEDirectories.ps1</code>, <code>Remove-PSProfile.ps1</code>, <code>Set-PWETunning.ps1</code>, <code>Set-PWSHAsDefaultSSHShell.ps1</code>, <code>Build-PWEDocumentation.ps1</code>, <code>Edit-PWE.ps1</code>.</td>
+</tr>
+<tr>
+<td><code>bin/</code></td>
+<td>Added to <code>$env:PATH</code>; place for standalone executables PWE or packages install.</td>
+</tr>
+<tr>
+<td><code>app/</code></td>
+<td>Embedded applications, notably the on-premise Chocolatey install and <code>nssm</code> (used to install PowerShell scripts as Windows services).</td>
+</tr>
+<tr>
+<td><code>tmp/</code></td>
+<td>Scratch space: install/uninstall transcripts, downloaded package archives pending unpack, etc. Safe to clear (<code>pwe tmp.clear</code>).</td>
+</tr>
+<tr>
+<td><code>doc/</code></td>
+<td>This documentation, plus HTML copies generated by <code>cmd/Build-PWEDocumentation.ps1</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="from-a-plain-powershell-session-to-a-pwe-session">2. From a plain PowerShell session to a PWE session</h2>
+<p>Everything starts from <code>conf/pwe.profile.ps1</code>, which the installer copies into <code>$PROFILE.AllUsersAllHosts</code> (PowerShell's all-users-all-hosts profile), so it runs automatically at the start of every new <code>pwsh</code> session on the machine. It:</p>
+<ol>
+<li>Prepends <code>$env:PWEInstallPath/mod</code> to <code>$env:PSModulePath</code>, and <code>$env:PWEInstallPath/bin</code> + <code>$env:PWEInstallPath/cmd</code> to <code>$env:PATH</code> (plus <code>app/nssm/win64</code> on Windows).</li>
+<li>Imports <code>powershell-yaml</code> and <code>PWE.Core</code>.</li>
+<li>Builds the global, thread-safe <code>$pwe</code> hashtable:
+<ul>
+<li><code>$pwe.env</code> ← <code>conf/env.yaml</code> (all install paths + <code>Role</code>/<code>ssh</code>/<code>choco</code>/<code>url</code>)</li>
+<li><code>$pwe.prj</code> ← <code>conf/projects.yaml</code> (registered projects)</li>
+<li><code>$pwe.info</code> ← <code>conf/pwe.yaml</code> (product metadata: version, bundled module/app versions)</li>
+</ul>
+</li>
+<li>Sets <code>store/pwe/log</code> as the active log directory (<code>Set-PWELogPath</code>).</li>
+</ol>
+<p>From this point, every PWE function can read <code>$pwe.env.StorePath</code>, <code>$pwe.env.ModPath</code>, etc., instead of hardcoding paths — which is what makes every path in <code>conf/env.yaml</code> relocatable.</p>
+<h2 id="the-pwe-and-ppm-aliases">3. The <code>pwe</code> and <code>ppm</code> aliases</h2>
+<p>Both are thin, single-entry-point dispatchers, not two separate command sets bolted together:</p>
+<ul>
+<li><code>pwe</code> is an alias for <code>invoke-pwe</code> (<a href="../mod/PWE.Core/Functions/Invoke-pwe.ps1"><code>mod/PWE.Core/Functions/Invoke-pwe.ps1</code></a>), exported by the <code>PWE.Core</code> module.</li>
+<li><code>ppm</code> is an alias for <code>invoke-pwepm</code> (<a href="../mod/PWE.PackageManager/Functions/Invoke-pwepm.ps1"><code>mod/PWE.PackageManager/Functions/Invoke-pwepm.ps1</code></a>), exported by the <code>PWE.PackageManager</code> module.</li>
+</ul>
+<p>Both take the same shape:</p>
+<pre><code class="language-powershell">pwe &lt;command&gt; [&lt;parameters&gt;]
+$parameters | pwe &lt;command&gt;       # parameters can also be piped in
+</code></pre>
+<ul>
+<li><code>&lt;command&gt;</code> is a dotted string (<code>family.action</code>, e.g. <code>ssh.connect</code>, <code>package.install</code>) validated against a fixed <code>ValidateSet</code> — invalid commands are rejected at the parameter-binding stage, before the <code>switch</code> block runs.</li>
+<li><code>&lt;parameters&gt;</code> is a single hashtable (or any object with matching properties) whose keys are looked up by name (e.g. <code>$Parameters.Name</code>, <code>$Parameters.SID</code>). There's no separate parameter parser: the dispatcher's <code>switch</code> statement just forwards <code>$Parameters.&lt;Key&gt;</code> straight to the real function.</li>
+</ul>
+<p>Internally, each command family is backed by real, independently callable functions (e.g. <code>ssh.connect</code> → <code>Connect-PWESSHSession</code>, <code>package.install</code> → a small orchestration in the <code>switch</code> block itself calling <code>Invoke-Unpackaging</code>, <code>Invoke-DependenciesInstall</code>, <code>Invoke-PackageInstall</code>, etc.). The dispatcher is just routing plus consistent logging (<code>Write-PWELog -Name pwe|ppm ...</code>) — see <a href="pwe/pwe_main.md.html">pwe commands</a> and <a href="ppm/ppm_main.md.html">ppm commands</a> for the full command tables.</p>
+<h2 id="repo-vs.store-how-packages-travel">4. Repo vs. store: how packages travel</h2>
+<p><code>ppm</code> separates <em>where packages come from</em> (repo) from <em>what's installed here</em> (store):</p>
+<ul>
+<li><strong>Repository sources</strong> are declared in <code>conf/ppm.yaml</code> under <code>source.list</code>: each has a <code>name</code>, a <code>path</code> (local filesystem, UNC share, or <code>https://</code> PWE WebServer API) and a <code>status</code> (<code>active</code>/<code>inactive</code>). One is marked <code>default</code>. <code>repository.*</code> commands (<code>ppm repository.new</code>, <code>.list</code>, <code>.enable</code>, <code>.disable</code>, <code>.default.set</code>, <code>.sync</code>, …) manage this list.</li>
+<li>Each repository exposes <code>&lt;path&gt;/ppm/pkg/index.yaml</code>, a flat list of <code>{Name, Version, Dependencies, Kind, Hash}</code> entries plus the corresponding <code>&lt;name&gt;.&lt;version&gt;.tgz</code> archives (built by <code>ppm package.pack</code>, which <code>tar</code>s a package folder and computes a SHA-256 alongside it).</li>
+<li><code>ppm package.install @{name=...}</code> (<code>Invoke-Unpackaging</code>) resolves the package against the active/selected repo's index, downloads or copies the <code>.tgz</code> into <code>tmp/</code>, then extracts it to <code>&lt;install&gt;/ppm/pkg/&lt;name&gt;/</code> where <code>&lt;install&gt;</code> is <code>conf/ppm.yaml</code>'s <code>install</code> key (defaults to <code>$pwe.env.StorePath</code>) — i.e. <code>store/ppm/pkg/&lt;name&gt;/</code>.</li>
+<li>The dispatcher then (for a package install) walks the package's own dependencies (<code>Invoke-DependenciesInstall</code>), imports its declared extensions, runs its <code>win/install.ps1</code> or <code>lin/install.ps1</code> (selected from the package's <code>&lt;name&gt;.ppm.yaml</code> <code>script.windows/linux.install</code> key), runs its <code>test</code> script, and finally records it in <code>store/ppm/pkg/index.yaml</code> via <code>New-InstalledPackage</code> — this local index is what <code>ppm installed.get</code> / <code>ppm package.uninstall</code> read back.</li>
+<li>Uninstall/upgrade follow the mirror path (<code>Invoke-PackageUninstall</code> / <code>Invoke-PackageUpgrade</code>), and always update <code>store/ppm/pkg/index.yaml</code> to keep it in sync with what's really unpacked on disk.</li>
+</ul>
+<p>There are three package <strong>kinds</strong> (set in the package's <code>&lt;name&gt;.ppm.yaml</code> under <code>global.kind</code>), created with <code>ppm package.new @{Name=...; Kind=...}</code>:</p>
+<ul>
+<li><code>standard</code> — a plain package with <code>win/</code>+<code>lin/</code> <code>install.ps1</code>/<code>uninstall.ps1</code>/<code>upgrade.ps1</code>/<code>test.ps1</code> scripts (e.g. <code>openssh4pwe</code>).</li>
+<li><code>module</code> — a PowerShell module package; <code>ppm module.pwe.move</code> copies it into <code>mod/</code> and imports it once installed.</li>
+<li><code>project</code> — a runnable PWE project (WPF or WEB app/service, e.g. <code>pws</code>); installing it registers it in <code>conf/projects.yaml</code> and unpacks it under <code>proj/</code>.</li>
+</ul>
+<p>See <a href="tutorials/create-and-publish-a-package.md.html">Creating and publishing a package</a> and <a href="tutorials/create-a-pwe-module.md.html">Creating a PWE module</a> for hands-on walkthroughs.</p>
+<h2 id="cross-cutting-utilities-pwe.utils">5. Cross-cutting utilities (<code>PWE.Utils</code>)</h2>
+<p><code>PWE.Utils</code> backs most of the above with small, composable helpers (<code>mod/PWE.Utils/Functions/</code>):</p>
+<ul>
+<li><code>yaml.ps1</code> (<code>Get-Yaml</code>/<code>Set-Yaml</code>) and <code>file_content.ps1</code> (<code>Get-FileContent</code>/<code>Set-FileContent</code>) — read/write local files <em>or</em> <code>https://</code> URLs transparently, with an optional AES key to transparently decrypt/encrypt the content (used for secrets like <code>conf/pwe.key</code>).</li>
+<li><code>keys.ps1</code> — AES key generation (<code>New-PWEKey</code>) and <code>Protect-PWEText</code>/<code>Unprotect-PWEText</code>, the encryption primitives <code>Get-Yaml</code>/<code>Get-FileContent</code> build on.</li>
+<li><code>script.ps1</code> (<code>Invoke-PWEScript</code>) — fetch a <code>.ps1</code> from a local path or URL and execute it as a scriptblock, with the same optional decryption.</li>
+<li><code>logs.ps1</code> — <code>Write-PWELog -Name &lt;family&gt; -Level DEBUG|INFO|WARN|ERROR|TRACE|FATAL -String ... [-PSHost]</code> appends to <code>store/pwe/log/&lt;family&gt;.log</code> (and optionally echoes to the console in color); <code>Get-PWELog</code>, <code>Clear-PWELog</code>, <code>Get-PWELogList</code>, <code>Invoke-PWELogSave</code> (zip rotation) round it out.</li>
+<li><code>markdown.ps1</code> — <code>Convert-MarkdownToHtmlFile</code> / <code>Convert-MarkdownDirectoryToHtml</code> / <code>New-ModuleMarkdown</code> render <code>.md.html</code> to GitHub-styled <code>.html</code>; this is what builds <code>doc/**/*.md.html.html</code> and backs <code>pwe module.help</code>.</li>
+<li><code>hashtables.ps1</code>, <code>environmentvariables.ps1</code>, <code>services.ps1</code>, <code>firewall.ps1</code>, <code>hostmetrics.ps1</code>, <code>password.ps1</code>, <code>webdav.ps1</code>, <code>rpm.ps1</code>, <code>filer.ps1</code>, <code>global_platform.ps1</code> — assorted low-level helpers (env-var scopes, Windows service/firewall management, password generation, WebDAV, RPM inspection, cross-platform path handling, …) consumed by <code>PWE.Core</code>/<code>PWE.PackageManager</code>.</li>
+</ul>
+<h2 id="ssh-ssh-groups-jobs-and-dags">6. SSH, SSH groups, jobs and DAGs</h2>
+<p>These build on each other and are documented in depth separately:</p>
+<ul>
+<li><a href="pwe/ssh.md.html">SSH &amp; SSH groups</a> — register hosts, open pooled SSH sessions (<code>ssh.add</code>), run commands on one (<code>ssh.command</code>) or many (<code>sshg.call</code>) at once.</li>
+<li><a href="pwe/remote_jobs.md.html">Remote jobs</a> — fire-and-track background jobs on a given SSH session (<code>job.start</code>/<code>job.get</code>/<code>job.stop</code>).</li>
+<li><a href="pwe/dag.md.html">DAGs</a> — declare a yaml workflow of jobs with dependencies across one or more registered hosts, and run/track it as a unit.</li>
+</ul>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li><a href="pwe/pwe_main.md.html">pwe command reference</a></li>
+<li><a href="ppm/ppm_main.md.html">ppm command reference</a></li>
+<li><a href="tutorials/index.md.html">Tutorials</a></li>
+</ul>
+
+</article>
+
+</body>
+</html>

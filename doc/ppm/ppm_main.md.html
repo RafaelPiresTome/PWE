@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>ppm_main.md.html</title>
+
+<style>
+
+body {
+    margin: 0;
+    padding: 2rem;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+.markdown-body {
+    box-sizing: border-box;
+    max-width: 980px;
+    margin: 0 auto;
+    line-height: 1.7;
+}
+
+.markdown-body h1,
+.markdown-body h2 {
+    border-bottom: 1px solid #d8dee4;
+    padding-bottom: .3em;
+}
+
+.markdown-body pre {
+    padding: 16px;
+    overflow: auto;
+    border-radius: 6px;
+}
+
+.markdown-body code {
+    padding: .2em .4em;
+    border-radius: 6px;
+    font-size: 85%;
+}
+
+.markdown-body table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+    border: 1px solid #d0d7de;
+    padding: 6px 13px;
+}
+
+.markdown-body img {
+    max-width: 100%;
+}
+
+.markdown-body blockquote {
+    margin: 0;
+    padding: 0 1em;
+}
+
+body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body {
+    background-color: #ffffff;
+    color: #24292f;
+}
+
+.markdown-body pre {
+    background-color: #f6f8fa;
+}
+
+.markdown-body code {
+    #background-color: rgba(175,184,193,0.2);
+}
+
+.markdown-body blockquote {
+    color: #57606a;
+    border-left: 0.25em solid #d0d7de;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<article class="markdown-body">
+<h1 id="introduction-to-ppm-commands">Introduction to PPM commands</h1>
+<p><code>ppm</code> (PWE.PackageManager) is PWE's package manager: it creates, publishes, installs, upgrades and removes packages, modules, media, &quot;states&quot; and &quot;data&quot; bundles, and manages package repositories.</p>
+<p>Like <code>pwe</code>, there are two ways to call it:</p>
+<pre><code class="language-powershell">PS &gt; ppm $command $parameters
+PS &gt; $parameters | ppm $command
+</code></pre>
+<p>where:</p>
+<ul>
+<li><code>$Command</code> is a string (see the table below)</li>
+<li><code>$Parameters</code> is a PowerShell object or hashtable providing keys and values</li>
+</ul>
+<p>See <a href="../architecture.md.html#4-repo-vs-store-how-packages-travel">How PWE works</a> for the repo/store model these commands operate on.</p>
+<h1 id="all-commands">All commands</h1>
+<table>
+<thead>
+<tr>
+<th>Commands</th>
+<th>Description</th>
+<th>Parameters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>main.install</td>
+<td>Synchronize all active repositories and the local installed-package index. Run automatically once when <code>PWE.PackageManager</code> is installed.</td>
+<td></td>
+</tr>
+<tr>
+<td>package.new</td>
+<td>Scaffold a new package from the built-in template (<code>standard</code>, <code>module</code> or <code>project</code> kind) at the given path</td>
+<td><code>[String]$Name; [String]$Path; [String]$Kind</code></td>
+</tr>
+<tr>
+<td>package.pack</td>
+<td>Archive a package folder into a <code>&lt;name&gt;.&lt;version&gt;.tgz</code> in place</td>
+<td><code>[String]$Path</code></td>
+</tr>
+<tr>
+<td>package.list</td>
+<td>List package(s) available in a repository's index, optionally filtered by name/version/kind</td>
+<td><code>[String]$Name; [String]$Version; [String]$Kind; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>package.data.check</td>
+<td>Read and return a package's <code>&lt;name&gt;.ppm.yaml</code> metadata</td>
+<td><code>[String]$Path</code></td>
+</tr>
+<tr>
+<td>package.download</td>
+<td>Download/copy a package archive from a repository without installing it</td>
+<td><code>[String]$Name; [String]$Path; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>package.push</td>
+<td>Publish a packed <code>.tgz</code> (and its index entry) to a repository</td>
+<td><code>[String]$Path; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>package.remove</td>
+<td>Remove a package version from a repository's index/catalog (not a local uninstall)</td>
+<td><code>[String]$Name; [String]$Version; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>package.install</td>
+<td>Install a package: unpack, install its dependencies, import extensions, run its install script, run its test script, then index it as installed</td>
+<td><code>[String]$Name; [String]$Version; [String]$Repo; $Input</code></td>
+</tr>
+<tr>
+<td>package.uninstall</td>
+<td>Uninstall an installed package: run its uninstall script, remove its files, remove it from the local installed index</td>
+<td><code>[String]$Name; [String]$Version; [String]$Repo; $Input</code></td>
+</tr>
+<tr>
+<td>package.upgrade</td>
+<td>Replace an installed package with a newer version: remove the old one, unpack/install the new one, run its upgrade + test scripts</td>
+<td><code>[String]$Name; [String]$Version; [String]$Repo; $Input</code></td>
+</tr>
+<tr>
+<td>package.test</td>
+<td>Run an installed package's test script</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>sha256.sign</td>
+<td>Compute and write a SHA-256 hash file for a path</td>
+<td><code>[String]$Path</code></td>
+</tr>
+<tr>
+<td>sha256.check</td>
+<td>Verify a path against its SHA-256 hash file</td>
+<td><code>[String]$Path</code></td>
+</tr>
+<tr>
+<td>module.download</td>
+<td>Copy the module package template to a given path, ready to be filled in</td>
+<td><code>[String]$Path</code></td>
+</tr>
+<tr>
+<td>module.pwe.move</td>
+<td>Move an installed module-kind package into PWE's <code>mod/</code> directory</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>module.delete</td>
+<td>Delete a module from PWE's <code>mod/</code> directory</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>module.list</td>
+<td>List modules known to <code>ppm</code></td>
+<td></td>
+</tr>
+<tr>
+<td>module.import</td>
+<td>Import a module by name (<code>Import-Module</code>)</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>module.remove</td>
+<td>Remove (<code>Remove-Module</code>) a currently imported module</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>media.download</td>
+<td>Download a media file from a repository to a local path</td>
+<td><code>[String]$Name; [String]$Path; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>media.sync</td>
+<td>Synchronize local media with a repository</td>
+<td><code>[String]$Repo</code></td>
+</tr>
+<tr>
+<td>media.get</td>
+<td>Retrieve a media entry's metadata from a repository</td>
+<td><code>[String]$Name; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>configuration.get</td>
+<td>Return the current <code>conf/ppm.yaml</code> content</td>
+<td></td>
+</tr>
+<tr>
+<td>configuration.set</td>
+<td>Overwrite <code>conf/ppm.yaml</code> with the given yaml/object</td>
+<td><code>[PSObject]$Yaml</code></td>
+</tr>
+<tr>
+<td>configuration.save</td>
+<td>Save a backup copy of <code>conf/ppm.yaml</code> (as <code>ppm.yaml.save</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>configuration.restore</td>
+<td>Restore <code>conf/ppm.yaml</code> from its backup copy</td>
+<td></td>
+</tr>
+<tr>
+<td>installed.get</td>
+<td>List packages recorded as installed (reads <code>&lt;install&gt;/ppm/pkg/index.yaml</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>installed.set</td>
+<td>Overwrite the installed-package index</td>
+<td><code>[PSObject]$Yaml</code></td>
+</tr>
+<tr>
+<td>installed.test</td>
+<td>Check whether a given package (and optionally version) is installed</td>
+<td><code>[String]$Name; [String]$Version</code></td>
+</tr>
+<tr>
+<td>installed.path</td>
+<td>Set the local install directory used to store unpacked packages</td>
+<td><code>[String]$Path</code></td>
+</tr>
+<tr>
+<td>installed.sync</td>
+<td>Reconcile the installed-package index with what's actually on disk</td>
+<td></td>
+</tr>
+<tr>
+<td>repository.get</td>
+<td>Get a single repository source's definition</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>repository.list</td>
+<td>List all configured repository sources</td>
+<td></td>
+</tr>
+<tr>
+<td>repository.default.set</td>
+<td>Set the default repository source</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>repository.default.get</td>
+<td>Get the current default repository source</td>
+<td></td>
+</tr>
+<tr>
+<td>repository.new</td>
+<td>Register a new repository source (local path, UNC share or PWE WebServer URL)</td>
+<td><code>[String]$Name; [String]$Path</code></td>
+</tr>
+<tr>
+<td>repository.remove</td>
+<td>Unregister a repository source</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>repository.sync</td>
+<td>Synchronize (pull) a repository's index locally</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>repository.enable</td>
+<td>Mark a repository source as <code>active</code></td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>repository.disable</td>
+<td>Mark a repository source as <code>inactive</code></td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>state.apply</td>
+<td>Apply a declared &quot;state&quot; (desired-configuration bundle) to a target</td>
+<td><code>[String]$Name; $Data; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>state.dry</td>
+<td>Show what <code>state.apply</code> would change, without applying it</td>
+<td><code>[String]$Name; $Data; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>state.status</td>
+<td>Get the current status of an applied state</td>
+<td><code>[String]$Name; $Data; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>state.call</td>
+<td>Run a state's associated command against a given host</td>
+<td><code>[String]$Host; [String]$Command; [String]$Name; $Data; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>state.import</td>
+<td>Import a state definition from a yaml file</td>
+<td><code>[String]$Path; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>state.remove</td>
+<td>Remove a state definition</td>
+<td><code>[String]$Name; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>state.list</td>
+<td>List available states</td>
+<td><code>[String]$Name; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>state.show</td>
+<td>Show a state's content</td>
+<td><code>[String]$Name; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>data.import</td>
+<td>Import a data bundle from a yaml file into a repository</td>
+<td><code>[String]$Path; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>data.remove</td>
+<td>Remove a data bundle</td>
+<td><code>[String]$Name; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>data.list</td>
+<td>List available data bundles</td>
+<td><code>[String]$Name; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>data.show</td>
+<td>Show a data bundle's content</td>
+<td><code>[String]$Name; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>role.add</td>
+<td>Add a role (e.g. <code>ppm</code>, <code>pwe</code>) to the local configuration</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>role.remove</td>
+<td>Remove a role from the local configuration</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>role.get</td>
+<td>Get the currently configured role(s)</td>
+<td><code>[String]$Name</code></td>
+</tr>
+<tr>
+<td>role.test</td>
+<td>Test whether a given role is active</td>
+<td><code>[String]$Name</code></td>
+</tr>
+</tbody>
+</table>
+<h1 id="full-example">Full example</h1>
+<p>Here are the main steps to create, publish and install a package with <code>ppm</code> — see the <a href="../tutorials/create-and-publish-a-package.md.html">package tutorial</a> for a complete walkthrough:</p>
+<pre><code class="language-powershell"># scaffold a new standard package
+ppm package.new @{Name=&quot;my-tool&quot;; Path=&quot;.&quot;; Kind=&quot;standard&quot;}
+
+# pack it into my-tool.&lt;version&gt;.tgz
+ppm package.pack @{Path=&quot;./my-tool&quot;}
+
+# publish it to a repository
+ppm package.push @{Path=&quot;./my-tool&quot;; Repo=&quot;ppmrepo&quot;}
+
+# install it on any machine that can see that repository
+ppm package.install @{Name=&quot;my-tool&quot;}
+
+# check what's installed
+ppm installed.get
+
+# uninstall it
+ppm package.uninstall @{Name=&quot;my-tool&quot;}
+</code></pre>
+
+</article>
+
+</body>
+</html>

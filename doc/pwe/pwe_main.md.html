@@ -209,6 +209,11 @@ PS &gt; $parameters | pwe $command
 <td></td>
 </tr>
 <tr>
+<td>server.connect</td>
+<td>Connect to the PWE WebServer (opens it in the browser)</td>
+<td></td>
+</tr>
+<tr>
 <td>choco.install</td>
 <td>Install embedded OnPremise chocolatey</td>
 <td></td>
@@ -266,6 +271,11 @@ PS &gt; $parameters | pwe $command
 <tr>
 <td>project.upgrade</td>
 <td>Run powershell project upgrade script</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>project.init</td>
+<td>Initialize (load) a registered powershell project</td>
 <td>[String]$Name</td>
 </tr>
 <tr>
@@ -432,6 +442,11 @@ PS &gt; $parameters | pwe $command
 <td>dag.upload</td>
 <td>upload dag file</td>
 <td>[String]$Path</td>
+</tr>
+<tr>
+<td>dag.add</td>
+<td>add a host to a DAG's SSH session pool</td>
+<td>[String]$Name; [String]$Hostname</td>
 </tr>
 <tr>
 <td>dag.list</td>

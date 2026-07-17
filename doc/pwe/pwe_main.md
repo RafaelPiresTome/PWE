@@ -31,6 +31,7 @@ Here are all PWE's available commands :
 | server.stop       | Stop PWS service                                      |                                                            |
 | server.restart    | Restart PWS service                                   |                                                            |
 | server.status     | Get PWS service status                                |                                                            |
+| server.connect    | Connect to the PWE WebServer (opens it in the browser)|                                                            |
 | choco.install     | Install embedded OnPremise chocolatey                 |                                                            |
 | choco.uninstall   | Uninstall embedded chocolatey                         |                                                            |
 | service.install   | Install powershell script as a service                | [String]$Name; [String]$ScriptPath                         |
@@ -43,6 +44,7 @@ Here are all PWE's available commands :
 | project.uninstall | Run powershell project uninstallation script          | [String]$Name                                              |
 | project.test      | Run powershell project test script                    | [String]$Name                                              |
 | project.upgrade   | Run powershell project upgrade script                 | [String]$Name                                              |
+| project.init      | Initialize (load) a registered powershell project     | [String]$Name                                              |
 | project.list      | Get list of installed powershell projects             | [String]$Name                                              |
 | project.upload    | Upload powershell project from ppm installed packages | [String]$Name                                              |
 | project.remove    | Remove powershell project from PWE                    | [String]$Name                                              |
@@ -76,6 +78,7 @@ Here are all PWE's available commands :
 | job.stop          | Stop job                                              | [String]$JID                                               |
 | job.remove        | Remove job                                            | [String]$JID                                               |
 | dag.upload        | upload dag file                                       | [String]$Path                                              |
+| dag.add           | add a host to a DAG's SSH session pool                | [String]$Name; [String]$Hostname                           |
 | dag.list          | list all dags                                         |                                                            |
 | dag.get           | get dags file content                                 | [String]$Name                                              |
 | dag.import        | import dag yaml                                       | [String]$Name                                              |
