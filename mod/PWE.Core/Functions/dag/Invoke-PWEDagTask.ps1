@@ -28,8 +28,11 @@ Function Invoke-PWEDagTask{
 				Write-Host ('Job [{0}] completed successfully.' -f $sender.Name) -ForegroundColor Green
 				$jid = $Event.MessageData.jid
 				$DagName = $Event.MessageData.DagName
+
+				Receive-Job -Name $jid -Keep -erroraction silentlycontinue 2>&1 | Out-PWELog -Name "dag-$DagName-$jid" -Level INFO
+
 				$child_task = @($global:pwe.dag.$DagName | where-object {$_.dependencies.count -ne 0} | where-object { $_.dependencies.contains("$jid") })
-				
+
 				if($child_task.count -ne 0){
 					foreach($child in $child_task){
 						$s = $true
@@ -42,14 +45,32 @@ Function Invoke-PWEDagTask{
 								$s = $s -and $false
 							}
 						}
-						
+
 						if($s -and ($null -eq (get-job -name $child.jid -erroraction silentlycontinue))){
 							Invoke-PWEDagTask -Name $DAGName -jid $child.jid
 						}
 					}
 				}
+
+				Complete-PWEDagIfFinished -Name $DagName
 			}
-			Failed { Write-Host ('Job [{0}] failed.' -f $sender.Name) -ForegroundColor Red }
+			Failed {
+				Write-Host ('Job [{0}] failed.' -f $sender.Name) -ForegroundColor Red
+				$jid = $Event.MessageData.jid
+				$DagName = $Event.MessageData.DagName
+
+				Receive-Job -Name $jid -Keep -erroraction silentlycontinue 2>&1 | Out-PWELog -Name "dag-$DagName-$jid" -Level ERROR
+
+				# An unhandled `throw` inside the task's scriptblock never shows up via
+				# Receive-Job - PowerShell only records it on the (child) job's own
+				# JobStateInfo.Reason, so it has to be logged separately here.
+				$reason = $sender.ChildJobs[0].JobStateInfo.Reason
+				if($null -ne $reason){
+					Write-PWELog -Name "dag-$DagName-$jid" -Level ERROR -String "$($reason.Message)"
+				}
+
+				Complete-PWEDagIfFinished -Name $DagName
+			}
 		}
 	}
 	}

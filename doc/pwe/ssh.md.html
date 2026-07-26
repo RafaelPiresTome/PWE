@@ -190,6 +190,16 @@ body {
 <pre><code class="language-powershell">pwe sshg.call @{name=&quot;MY_SSHG_NAME&quot;; scriptblock={ipconfig}}
 </code></pre>
 <ul>
+<li>add a host to an existing SSHG (no-op if already a member) :</li>
+</ul>
+<pre><code class="language-powershell">pwe sshg.host.add @{name=&quot;MY_SSHG_NAME&quot;; hostname=&quot;host_c&quot;}
+</code></pre>
+<ul>
+<li>remove a single host from an existing SSHG (the group itself stays) :</li>
+</ul>
+<pre><code class="language-powershell">pwe sshg.host.remove @{name=&quot;MY_SSHG_NAME&quot;; hostname=&quot;host_c&quot;}
+</code></pre>
+<ul>
 <li>unregister a SSHG :</li>
 </ul>
 <pre><code class="language-powershell">pwe sshg.remove @{name=&quot;MY_SSHG_NAME&quot;}

@@ -5,15 +5,9 @@ Function Remove-PWESSHG {
 	)
 	
 	$yaml = get-yaml -path "$($pwe.env.storepath)/pwe/ssh/index.yaml"
-	
-	$yaml.groups = [System.Collections.ArrayList]$yaml.groups
-	
-	foreach($group in $yaml.groups){
-		if($group.Name -eq $Name){
-			$yaml.groups.Remove($group)
-		}
-	}
-	
+
+	$yaml.groups = @($yaml.groups | where-object { $_.Name -ne $Name })
+
 	set-yaml -yaml $yaml -path "$($pwe.env.storepath)/pwe/ssh/index.yaml"
 
 }

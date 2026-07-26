@@ -1,6 +1,7 @@
 function invoke-pwepm {
+	[CmdletBinding()]
 	param(
-		[Parameter(Mandatory, Position=0)]
+		[Parameter(Position=0)]
 		[ValidateSet(
 		"package.new",
 		"package.pack",
@@ -24,6 +25,7 @@ function invoke-pwepm {
 		"media.download",
 		"media.sync",
 		"media.get",
+		"media.import",
 		"configuration.get",
 		"configuration.set",
 		"configuration.save",
@@ -60,10 +62,26 @@ function invoke-pwepm {
 		"role.test",
 		"main.install"
 		)]
+		[AllowEmptyString()]
 		[string]$Command,
 		[Parameter(Position=1, ValueFromPipeline=$true)]
-		[PSObject]$Parameters
+		[PSObject]$Parameters,
+		[Parameter()]
+		[switch]$Help,
+		[Parameter()]
+		[string]$Filter
 	)
+
+	process {
+
+	if ($Help) {
+		Show-PWEHelp -DocPath "$($env:PWEInstallPath)/doc/ppm/ppm_main.md" -Alias "ppm" -Command $Command -Filter $Filter
+		return
+	}
+
+	if ([string]::IsNullOrEmpty($Command)) {
+		throw "ppm: a Command is required (e.g. 'ppm package.list'). Use 'ppm -Help' to list available commands."
+	}
 
 	Write-PWELog -Name ppm -Level DEBUG -String "ppm $Command $(ConvertTo-PWERedactedString -InputObject $Parameters)"
 
@@ -184,6 +202,7 @@ function invoke-pwepm {
 		"media.download" { Invoke-MediaDownload -name $Parameters.name -path $Parameters.path -repo $Parameters.repo }
 		"media.sync" { Sync-PPMMedia -Name $Parameters.Repo }
 		"media.get" { Get-MediaFromSource -Name $Parameters.Name -Repo $Parameters.Repo }
+		"media.import" { Invoke-MediaImport -Path $Parameters.Path -Repo $Parameters.Repo }
 		
 		# Configuration Section
 		
@@ -248,11 +267,15 @@ function invoke-pwepm {
 		throw
 	}
 
+	$result = ConvertTo-PWEHashtable -InputObject $result
+
 	if($null -ne $result){
 		$result | Out-PWELog -Name ppm -Level DEBUG
 	}
 
 	return $result
+
+	}
 }
 
 New-Alias -Name ppm -Value invoke-pwepm

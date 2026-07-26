@@ -11,6 +11,30 @@ where:
 - `$Command` is a string (see the table below)
 - `$Parameters` is a PowerShell object or hashtable providing keys and values
 
+`invoke-pwepm` accepts `$Parameters` from the pipeline through a real `process {}` block, so piping several hashtables in one pipeline runs the command once per hashtable (`$Command` itself is bound once, from the positional argument):
+``` powershell
+@{Name="pkg1"}, @{Name="pkg2"} | ppm package.remove @{Repo="ppmrepo"}
+```
+Whatever a command returns is also normalized into `[hashtable]` (or an array of them) before it comes back, even where the underlying function builds a `PSCustomObject` (e.g. `package.list`) — dictionaries and `PSCustomObject`s are converted key-by-key, recursively; everything else (strings, numbers, etc.) passes through unchanged. That's what makes chaining two calls work directly, mutating the hashtable in between if the next command needs an extra key:
+``` powershell
+ppm package.list @{Name="my-tool"; Repo="ppmrepo"} | Select-Object -First 1 |
+    ForEach-Object { $_.Path = "C:\downloads"; $_ } | ppm package.download
+```
+
+## Built-in help
+
+`ppm` has its own `-Help` switch, so you don't have to leave the shell to look up a command. It reads straight from this same page (the table below), so it never drifts out of sync with it:
+``` powershell
+# lite: every command, name + one-line description
+ppm -Help
+
+# detail for one exact command (description + parameters)
+ppm package.push -Help
+
+# free-text filter across command names AND descriptions (no -Help needed on the match)
+ppm -Help -Filter media
+```
+
 See [How PWE works](../architecture.md#4-repo-vs-store-how-packages-travel) for the repo/store model these commands operate on.
 
 # All commands
@@ -23,7 +47,7 @@ See [How PWE works](../architecture.md#4-repo-vs-store-how-packages-travel) for 
 | package.list | List package(s) available in a repository's index, optionally filtered by name/version/kind | `[String]$Name; [String]$Version; [String]$Kind; [String]$Repo` |
 | package.data.check | Read and return a package's `<name>.ppm.yaml` metadata | `[String]$Path` |
 | package.download | Download/copy a package archive from a repository without installing it | `[String]$Name; [String]$Path; [String]$Repo` |
-| package.push | Publish a packed `.tgz` (and its index entry) to a repository | `[String]$Path; [String]$Repo` |
+| package.push | Publish a packed `.tgz` (and its index entry) to a repository. If the repository is a PWE WebServer URL, the archive is relayed over HTTP to that server's own `/api/v2/upload` route (`kind="package"`) instead of writing to disk directly | `[String]$Path; [String]$Repo` |
 | package.remove | Remove a package version from a repository's index/catalog (not a local uninstall) | `[String]$Name; [String]$Version; [String]$Repo` |
 | package.install | Install a package: unpack, install its dependencies, import extensions, run its install script, run its test script, then index it as installed | `[String]$Name; [String]$Version; [String]$Repo; $Input` |
 | package.uninstall | Uninstall an installed package: run its uninstall script, remove its files, remove it from the local installed index | `[String]$Name; [String]$Version; [String]$Repo; $Input` |
@@ -40,6 +64,7 @@ See [How PWE works](../architecture.md#4-repo-vs-store-how-packages-travel) for 
 | media.download | Download a media file from a repository to a local path | `[String]$Name; [String]$Path; [String]$Repo` |
 | media.sync | Synchronize local media with a repository | `[String]$Repo` |
 | media.get | Retrieve a media entry's metadata from a repository | `[String]$Name; [String]$Repo` |
+| media.import | Import a local file as media into a repository. If the repository is a PWE WebServer URL, the file is relayed to that remote server's own `/api/v2/upload` route (`kind="media"`) | `[String]$Path; [String]$Repo` |
 | configuration.get | Return the current `conf/ppm.yaml` content | |
 | configuration.set | Overwrite `conf/ppm.yaml` with the given yaml/object | `[PSObject]$Yaml` |
 | configuration.save | Save a backup copy of `conf/ppm.yaml` (as `ppm.yaml.save`) | |
@@ -62,11 +87,11 @@ See [How PWE works](../architecture.md#4-repo-vs-store-how-packages-travel) for 
 | state.dry | Show what `state.apply` would change, without applying it | `[String]$Name; $Data; [String]$Repo` |
 | state.status | Get the current status of an applied state | `[String]$Name; $Data; [String]$Repo` |
 | state.call | Run a state's associated command against a given host | `[String]$Host; [String]$Command; [String]$Name; $Data; [String]$Repo` |
-| state.import | Import a state definition from a yaml file | `[String]$Path; [String]$Repo` |
+| state.import | Import a state definition from a yaml file. If the repository is a PWE WebServer URL, the file is relayed to that remote server's own `/api/v2/upload` route (`kind="state"`) | `[String]$Path; [String]$Repo` |
 | state.remove | Remove a state definition | `[String]$Name; [String]$Repo` |
 | state.list | List available states | `[String]$Name; [String]$Repo` |
 | state.show | Show a state's content | `[String]$Name; [String]$Repo` |
-| data.import | Import a data bundle from a yaml file into a repository | `[String]$Path; [String]$Repo` |
+| data.import | Import a data bundle from a yaml file into a repository. If the repository is a PWE WebServer URL, the file is relayed to that remote server's own `/api/v2/upload` route (`kind="data"`) | `[String]$Path; [String]$Repo` |
 | data.remove | Remove a data bundle | `[String]$Name; [String]$Repo` |
 | data.list | List available data bundles | `[String]$Name; [String]$Repo` |
 | data.show | Show a data bundle's content | `[String]$Name; [String]$Repo` |

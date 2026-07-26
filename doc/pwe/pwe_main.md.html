@@ -107,6 +107,23 @@ PS &gt; $parameters | pwe $command
 <li>$Command is a string (please check below chapter)</li>
 <li>$Parameters is a powershell object or hashtable providing keys and values (please check below chapter)</li>
 </ul>
+<p><code>invoke-pwe</code> accepts <code>$Parameters</code> from the pipeline, and it's a real <code>process {}</code> block, so piping several hashtables in one pipeline runs the command once per hashtable (<code>$Command</code> itself is bound once, from the positional argument):</p>
+<pre><code class="language-powershell">@{Name=&quot;host1&quot;}, @{Name=&quot;host2&quot;} | pwe service.status
+</code></pre>
+<p>Whatever a command returns is also normalized into <code>[hashtable]</code> (or an array of them) before it comes back — dictionaries and <code>PSCustomObject</code>s are converted key-by-key, recursively; everything else (strings, numbers, <code>FileInfo</code>, etc.) passes through unchanged. That's what makes chaining two calls work directly:</p>
+<pre><code class="language-powershell">pwe service.status @{Name=&quot;MyService&quot;} | pwe service.stop
+</code></pre>
+<h2 id="built-in-help">Built-in help</h2>
+<p><code>pwe</code> has its own <code>-Help</code> switch, so you don't have to leave the shell to look up a command. It reads straight from this same page (the table below), so it never drifts out of sync with it:</p>
+<pre><code class="language-powershell"># lite: every command, name + one-line description
+pwe -Help
+
+# detail for one exact command (description + parameters)
+pwe dag.start -Help
+
+# free-text filter across command names AND descriptions (no -Help needed on the match)
+pwe -Help -Filter dag
+</code></pre>
 <h1 id="all-commands">All commands</h1>
 <p>Here are all PWE's available commands :</p>
 <table>
@@ -409,6 +426,16 @@ PS &gt; $parameters | pwe $command
 <td></td>
 </tr>
 <tr>
+<td>sshg.host.add</td>
+<td>Add a host to an existing SSHG</td>
+<td>[String]$Name; [String]$HostName</td>
+</tr>
+<tr>
+<td>sshg.host.remove</td>
+<td>Remove a host from an existing SSHG</td>
+<td>[String]$Name; [String]$HostName</td>
+</tr>
+<tr>
 <td>sshg.call</td>
 <td>Run command to all SSHG hosts</td>
 <td>[String]$Name; [ScriptBlock]$ScriptBlock</td>
@@ -500,8 +527,23 @@ PS &gt; $parameters | pwe $command
 </tr>
 <tr>
 <td>dag.remove</td>
-<td>remove dag</td>
+<td>remove dag (stops jobs, deletes the repo definition and any schedule)</td>
 <td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.schedule.add</td>
+<td>schedule a DAG to run automatically (cron)</td>
+<td>[String]$Name; [String]$Cron</td>
+</tr>
+<tr>
+<td>dag.schedule.remove</td>
+<td>remove a DAG's schedule</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>dag.schedule.list</td>
+<td>list all DAG schedules</td>
+<td></td>
 </tr>
 <tr>
 <td>module.upload</td>

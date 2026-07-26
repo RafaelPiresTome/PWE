@@ -63,7 +63,7 @@ pwe dag.import @{name="MY_DAG_NAME"}
 ``` powershell
 pwe dag.init @{name="MY_DAG_NAME"}
 ```
-- start the DAG (from that point, no other DAGs can be runned): 
+- start the DAG (from that point, no other DAGs can be runned, until this one finishes on its own or is stopped manually - see below): 
 ``` powershell
 pwe dag.start @{name="MY_DAG_NAME"}
 ```
@@ -83,10 +83,11 @@ pwe dag.retry @{name="MY_DAG_NAME"; jid="task1"}
 ``` powershell
 pwe dag.retry @{name="MY_DAG_NAME"; jid="task1"; kind ="recurse"}
 ```
-- save a DAG (create a result file in "PWE/store/pwe/dag" directory) : 
+- save a DAG (writes a timestamped result file under `PWE/store/pwe/dag/MY_DAG_NAME/`, one per run - this is history, never the DAG's definition) : 
 ``` powershell
 pwe dag.save @{name="MY_DAG_NAME"}
 ```
+This also happens **automatically**: once every task has reached a final state (no job left `Running`/`NotStarted`), the DAG saves itself and releases the lock without needing `dag.stop` - useful to know if you're scripting around DAG runs.
 - stop the DAG (now another DAG can be runned) : 
 ``` powershell
 pwe dag.stop @{name="MY_DAG_NAME"}
@@ -95,3 +96,18 @@ pwe dag.stop @{name="MY_DAG_NAME"}
 ``` powershell
 pwe dag.remove @{name="MY_DAG_NAME"}
 ```
+This stops any of its jobs still running, removes its schedule if it has one (see below), and **deletes** `repo/pwe/dag/MY_DAG_NAME.yaml` - there is no confirmation at the CLI level, unlike the `pws` web page which asks before calling this.
+
+# Per-task logs
+
+Every task's output (and errors) is captured when the job finishes and written via `Write-PWELog`/`Out-PWELog` to `store/pwe/log/dag-MY_DAG_NAME-<jid>.log` - one file per task instance. A retried task (`dag.retry`) appends to the same file, so a task's log keeps the history of all its attempts. From the `pws` web page, the "Detail / Suivi" tab has a "Log" button per task that tails this file live.
+
+# Scheduling
+
+A DAG can be triggered automatically on a cron schedule instead of manually, using Pode's native scheduler under the hood (`store/pwe/dag/schedules.yaml` holds the configuration, reloaded into the running `pws` server on every restart):
+``` powershell
+pwe dag.schedule.add @{Name="MY_DAG_NAME"; Cron="0 6 * * *"}
+pwe dag.schedule.list
+pwe dag.schedule.remove @{Name="MY_DAG_NAME"}
+```
+The `pws` web page's "Planification" tab manages the same thing, and additionally registers/unregisters the live Pode schedule immediately (no restart needed to take effect there).

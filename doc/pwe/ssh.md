@@ -89,6 +89,14 @@ pwe sshg.list @{name="MY_SSHG_NAME";  hosts=@("host_a","host_b", ...)}
 ``` powershell
 pwe sshg.call @{name="MY_SSHG_NAME"; scriptblock={ipconfig}}
 ```
+- add a host to an existing SSHG (no-op if already a member) : 
+``` powershell
+pwe sshg.host.add @{name="MY_SSHG_NAME"; hostname="host_c"}
+```
+- remove a single host from an existing SSHG (the group itself stays) : 
+``` powershell
+pwe sshg.host.remove @{name="MY_SSHG_NAME"; hostname="host_c"}
+```
 - unregister a SSHG : 
 ``` powershell
 pwe sshg.remove @{name="MY_SSHG_NAME"}

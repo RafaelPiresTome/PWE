@@ -1,7 +1,6 @@
 global:
   name: MyFirsDag
   hosts:
-  - localhost
   - DPS3DX2501.dps.local
   - DPS3DX2502.dps.local
   - DPS3DX2503.dps.local

@@ -163,7 +163,7 @@ list:
 <pre><code class="language-powershell">pwe dag.init @{name=&quot;MY_DAG_NAME&quot;}
 </code></pre>
 <ul>
-<li>start the DAG (from that point, no other DAGs can be runned):</li>
+<li>start the DAG (from that point, no other DAGs can be runned, until this one finishes on its own or is stopped manually - see below):</li>
 </ul>
 <pre><code class="language-powershell">pwe dag.start @{name=&quot;MY_DAG_NAME&quot;}
 </code></pre>
@@ -188,10 +188,11 @@ list:
 <pre><code class="language-powershell">pwe dag.retry @{name=&quot;MY_DAG_NAME&quot;; jid=&quot;task1&quot;; kind =&quot;recurse&quot;}
 </code></pre>
 <ul>
-<li>save a DAG (create a result file in &quot;PWE/store/pwe/dag&quot; directory) :</li>
+<li>save a DAG (writes a timestamped result file under <code>PWE/store/pwe/dag/MY_DAG_NAME/</code>, one per run - this is history, never the DAG's definition) :</li>
 </ul>
 <pre><code class="language-powershell">pwe dag.save @{name=&quot;MY_DAG_NAME&quot;}
 </code></pre>
+<p>This also happens <strong>automatically</strong>: once every task has reached a final state (no job left <code>Running</code>/<code>NotStarted</code>), the DAG saves itself and releases the lock without needing <code>dag.stop</code> - useful to know if you're scripting around DAG runs.</p>
 <ul>
 <li>stop the DAG (now another DAG can be runned) :</li>
 </ul>
@@ -202,6 +203,16 @@ list:
 </ul>
 <pre><code class="language-powershell">pwe dag.remove @{name=&quot;MY_DAG_NAME&quot;}
 </code></pre>
+<p>This stops any of its jobs still running, removes its schedule if it has one (see below), and <strong>deletes</strong> <code>repo/pwe/dag/MY_DAG_NAME.yaml</code> - there is no confirmation at the CLI level, unlike the <code>pws</code> web page which asks before calling this.</p>
+<h1 id="per-task-logs">Per-task logs</h1>
+<p>Every task's output (and errors) is captured when the job finishes and written via <code>Write-PWELog</code>/<code>Out-PWELog</code> to <code>store/pwe/log/dag-MY_DAG_NAME-&lt;jid&gt;.log</code> - one file per task instance. A retried task (<code>dag.retry</code>) appends to the same file, so a task's log keeps the history of all its attempts. From the <code>pws</code> web page, the &quot;Detail / Suivi&quot; tab has a &quot;Log&quot; button per task that tails this file live.</p>
+<h1 id="scheduling">Scheduling</h1>
+<p>A DAG can be triggered automatically on a cron schedule instead of manually, using Pode's native scheduler under the hood (<code>store/pwe/dag/schedules.yaml</code> holds the configuration, reloaded into the running <code>pws</code> server on every restart):</p>
+<pre><code class="language-powershell">pwe dag.schedule.add @{Name=&quot;MY_DAG_NAME&quot;; Cron=&quot;0 6 * * *&quot;}
+pwe dag.schedule.list
+pwe dag.schedule.remove @{Name=&quot;MY_DAG_NAME&quot;}
+</code></pre>
+<p>The <code>pws</code> web page's &quot;Planification&quot; tab manages the same thing, and additionally registers/unregisters the live Pode schedule immediately (no restart needed to take effect there).</p>
 
 </article>
 

@@ -9,7 +9,7 @@ function Set-PWEProjectProfile {
     }
     if($Project.Load.Script -ne $null){
         foreach($elem in $Project.Load.Script){
-            . "$elem"
+            . "$($pwe.env.projpath)/$ProjectName/$elem"
         }
     }
     New-Variable -Name "$($ProjectName)_cfg" -Value ($pwe.prj | where-object {$_.id -eq "$ProjectName"}) -Scope Global

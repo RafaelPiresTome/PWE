@@ -2,17 +2,15 @@
 --- 
 ## modules 
 
-The Following modules are prerequisites to using PWE.Core module (if they were suppressed from the "mod" directory) : 
-* powershell-yaml : 
-* pode : used for a PWE WebServer repository
-* pode.web : used for a PWE WebServer repository
-* EPS : used for states
+The following modules are prerequisites to using the PWE.PackageManager module (if they were suppressed from the "mod" directory) : 
+* PWE.Core
+* psplaceholders : used to resolve `{{...}}` placeholders in state/data yaml files
 
-## config.yaml
+## ppm.yaml
 
-Before installing PPM, you have to configure $($env:pwe.env.modpath)/PWE.PackageManager/conf/config.yaml file. 
+Before installing PPM, you have to configure `$($env:PWEInstallPath)/conf/ppm.yaml`.
 
-Here is an example of a config.yaml file with the recommanded parameters values : 
+Here is an example of a `ppm.yaml` file with the recommended parameter values :
 
 ```
 install: $($pwe.env.storepath)
@@ -25,6 +23,9 @@ source:
     path: $($pwe.env.url)/api/v2	# to change if a PWE WebServer is running
     name: ppmwebrepo
   default: ppmrepo					# Default repo name
+roles:
+- ppm
+- pwe
 
 ```
 
@@ -32,10 +33,7 @@ source:
 --- 
 ## Install and uninstall
 
-PWE.PackageManager is installed when installing PWE.Core.
-
-You can run it's installation with the 
-
+PWE.PackageManager is installed automatically when installing PWE.Core (see `cmd/Install-PWE.ps1`) - there's no separate install step to run for it.
 
 # Use
 --- 
@@ -43,69 +41,21 @@ You can run it's installation with the
 
 The alias is architectured as follow :
 ```
-ppm [section] [command] [PSObject]
+ppm [Command] [Parameters]
 ```
-Command can be runned in two ways, like this : 
+Where `Command` is a single dotted string (e.g. `package.push`, `state.import`, not separate "section" and "command" arguments) and `Parameters` is a hashtable/PSObject. It can be run in two ways, like this :
 ```
-ppm [section] [command] [PSObject]
+ppm package.push @{Path=[String]$PackagePath; Repo=[String]$RepositoryName}
 ```
-Or like this : 
+Or piped in, like this :
 ```
-[PSObject] | ppm [section] [command] 
+@{Path=[String]$PackagePath; Repo=[String]$RepositoryName} | ppm package.push
+```
+`ppm` accepts several hashtables piped in a single pipeline (each runs the command once), and normalizes whatever a command returns into `[hashtable]` form, so you can chain two calls directly:
+```
+ppm package.list @{Name="my-tool"; Repo="ppmrepo"} | Select-Object -First 1 | ppm package.download
 ```
 
-## All pmm commands
+## All ppm commands
 
-```
-ppm main			install
-		
-ppm package			new 		@{Name=[String]$PackageName; AsModule=[Bool]$TrueFalseOrSkip}
-ppm package			pack 		@{Path=[String]$PathToPackageDirectory}
-ppm package			list 		@{Name=[String]$PackageName; Version=[String]$PackageVersion; Repo=[String]$RepositoryName}
-ppm package			data 		@{Path=[String]$PathToTGZPackage}
-ppm package			download	@{Name=[String]$PackageName; Path=[String]$DownloadPath; Repo=[String]$RepositoryName}
-ppm package			push		@{Path=[String]$PathToPackageDirectory; Repo=[String]$RepositoryName}
-ppm package			remove		@{Name=[String]$PackageName; Version=[String]$PackageVersion; Repo=[String]$RepositoryName}
-ppm package			install		@{Name=[String]$PackageName; Version=[String]$PackageVersion; Repo=[String]$RepositoryName; Input=[String]$FilePathOrYAML}
-ppm package			uninstall	@{Name=[String]$PackageName; Version=[String]$PackageVersion; Repo=[String]$RepositoryName; Input=[String]$FilePathOrYAML}
-ppm package			upgrade		@{Name=[String]$PackageName; Version=[String]$PackageVersion; Repo=[String]$RepositoryName; Input=[String]$FilePathOrYAML}
-ppm package			test		@{Name=[String]$PackageName; Version=[String]$PackageVersion; Repo=[String]$RepositoryName; Input=[String]$FilePathOrYAML}
-			
-ppm sha256			sign		@{Path=[String]$PathToTGZPackage}
-ppm sha256			check		@{Path=[String]$PathToTGZPackage}
-		
-ppm module			download	@{Path=[String]$DownloadPath}
-ppm module			topwe		@{Name=[String]$PackageName}
-ppm module			delete		@{Name=[String]$PackageName}
-ppm module			list
-ppm module			import		@{Name=[String]$PackageName}
-ppm module			remove		@{Name=[String]$PackageName}
-		
-ppm media			download 	@{Name=[String]$MediaName; Path=[String]$DownloadPath; Repo=[String]$RepositoryName}
-ppm media			sync 		@{Repo=[String]$RepositoryName}
-ppm media			get 		@{Name=[String]$MediaName; Repo=[String]$RepositoryName}
-
-ppm configuration 	get
-ppm configuration	set 		@{yaml=[PSObject]$Yaml}
-ppm configuration	save
-ppm configuration	restore
-
-ppm installed		get
-ppm installed		set			@{yaml=[PSObject]$Yaml}
-ppm installed		path		@{path=[String]$PathToInstalledDirectory}
-ppm installed		sync
-
-ppm repository		get			@{Name=[String]$RepositoryName}
-ppm repository		list
-ppm repository		new			@{Name=[String]$RepositoryName; Path=[String]$RepoUrlOrPath}
-ppm repository		remove		@{Name=[String]$RepositoryName}
-ppm repository		sync		@{Name=[String]$RepositoryName}
-ppm repository		enable		@{Name=[String]$RepositoryName}
-ppm repository		disable		@{Name=[String]$RepositoryName}
-
-ppm state			apply 		@{Path=[String]$UrlOrPathToStateYAML; Data=[String]$UrlOrPathToDataYAML}
-ppm state			dry			@{Path=[String]$UrlOrPathToStateYAML; Data=[String]$UrlOrPathToDataYAML}
-ppm state			status		@{Path=[String]$UrlOrPathToStateYAML; Data=[String]$UrlOrPathToDataYAML}
-ppm state			call		@{Host=[String]$SSHGName; Command=[String]$ApplyDryOrStatus; Path=[String]$UrlOrPathToStateYAML; Data=[String]$UrlOrPathToDataYAML}
-
-```
+Run `ppm -Help` for the full, always-up-to-date command list, or `ppm <command> -Help` / `ppm -Help -Filter <text>` to look up one command or a family of commands (e.g. `ppm -Help -Filter state`). The same reference lives in [doc/ppm/ppm_main.md](../../doc/ppm/ppm_main.md) if you'd rather read it outside a shell.

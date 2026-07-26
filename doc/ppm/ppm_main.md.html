@@ -108,6 +108,24 @@ PS &gt; $parameters | ppm $command
 <li><code>$Command</code> is a string (see the table below)</li>
 <li><code>$Parameters</code> is a PowerShell object or hashtable providing keys and values</li>
 </ul>
+<p><code>invoke-pwepm</code> accepts <code>$Parameters</code> from the pipeline through a real <code>process {}</code> block, so piping several hashtables in one pipeline runs the command once per hashtable (<code>$Command</code> itself is bound once, from the positional argument):</p>
+<pre><code class="language-powershell">@{Name=&quot;pkg1&quot;}, @{Name=&quot;pkg2&quot;} | ppm package.remove @{Repo=&quot;ppmrepo&quot;}
+</code></pre>
+<p>Whatever a command returns is also normalized into <code>[hashtable]</code> (or an array of them) before it comes back, even where the underlying function builds a <code>PSCustomObject</code> (e.g. <code>package.list</code>) — dictionaries and <code>PSCustomObject</code>s are converted key-by-key, recursively; everything else (strings, numbers, etc.) passes through unchanged. That's what makes chaining two calls work directly, mutating the hashtable in between if the next command needs an extra key:</p>
+<pre><code class="language-powershell">ppm package.list @{Name=&quot;my-tool&quot;; Repo=&quot;ppmrepo&quot;} | Select-Object -First 1 |
+    ForEach-Object { $_.Path = &quot;C:\downloads&quot;; $_ } | ppm package.download
+</code></pre>
+<h2 id="built-in-help">Built-in help</h2>
+<p><code>ppm</code> has its own <code>-Help</code> switch, so you don't have to leave the shell to look up a command. It reads straight from this same page (the table below), so it never drifts out of sync with it:</p>
+<pre><code class="language-powershell"># lite: every command, name + one-line description
+ppm -Help
+
+# detail for one exact command (description + parameters)
+ppm package.push -Help
+
+# free-text filter across command names AND descriptions (no -Help needed on the match)
+ppm -Help -Filter media
+</code></pre>
 <p>See <a href="../architecture.md.html#4-repo-vs-store-how-packages-travel">How PWE works</a> for the repo/store model these commands operate on.</p>
 <h1 id="all-commands">All commands</h1>
 <table>
@@ -151,7 +169,7 @@ PS &gt; $parameters | ppm $command
 </tr>
 <tr>
 <td>package.push</td>
-<td>Publish a packed <code>.tgz</code> (and its index entry) to a repository</td>
+<td>Publish a packed <code>.tgz</code> (and its index entry) to a repository. If the repository is a PWE WebServer URL, the archive is relayed over HTTP to that server's own <code>/api/v2/upload</code> route (<code>kind=&quot;package&quot;</code>) instead of writing to disk directly</td>
 <td><code>[String]$Path; [String]$Repo</code></td>
 </tr>
 <tr>
@@ -233,6 +251,11 @@ PS &gt; $parameters | ppm $command
 <td>media.get</td>
 <td>Retrieve a media entry's metadata from a repository</td>
 <td><code>[String]$Name; [String]$Repo</code></td>
+</tr>
+<tr>
+<td>media.import</td>
+<td>Import a local file as media into a repository. If the repository is a PWE WebServer URL, the file is relayed to that remote server's own <code>/api/v2/upload</code> route (<code>kind=&quot;media&quot;</code>)</td>
+<td><code>[String]$Path; [String]$Repo</code></td>
 </tr>
 <tr>
 <td>configuration.get</td>
@@ -346,7 +369,7 @@ PS &gt; $parameters | ppm $command
 </tr>
 <tr>
 <td>state.import</td>
-<td>Import a state definition from a yaml file</td>
+<td>Import a state definition from a yaml file. If the repository is a PWE WebServer URL, the file is relayed to that remote server's own <code>/api/v2/upload</code> route (<code>kind=&quot;state&quot;</code>)</td>
 <td><code>[String]$Path; [String]$Repo</code></td>
 </tr>
 <tr>
@@ -366,7 +389,7 @@ PS &gt; $parameters | ppm $command
 </tr>
 <tr>
 <td>data.import</td>
-<td>Import a data bundle from a yaml file into a repository</td>
+<td>Import a data bundle from a yaml file into a repository. If the repository is a PWE WebServer URL, the file is relayed to that remote server's own <code>/api/v2/upload</code> route (<code>kind=&quot;data&quot;</code>)</td>
 <td><code>[String]$Path; [String]$Repo</code></td>
 </tr>
 <tr>

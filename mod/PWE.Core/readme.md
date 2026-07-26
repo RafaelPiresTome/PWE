@@ -120,105 +120,23 @@ AcceptFilter https none
 ## pwe alias
 The alias is architectured as follow :
 ```
-pwe [section] [command] [PSObject]
+pwe [Command] [Parameters]
 ```
-Command can be runned in two ways, like this : 
+Where `Command` is a single dotted string (e.g. `dag.start`, `sshg.host.add`, not separate "section" and "command" arguments) and `Parameters` is a hashtable/PSObject. It can be run in two ways, like this :
 ```
-pwe [section] [command] [PSObject]
+pwe dag.start @{Name=[String]$DagName}
 ```
-Or like this : 
+Or piped in, like this :
 ```
-[PSObject] | pwe [section] [command] 
+@{Name=[String]$DagName} | pwe dag.start
+```
+`pwe` accepts several hashtables piped in a single pipeline (each runs the command once), and normalizes whatever a command returns into `[hashtable]` form, so you can chain two calls directly:
+```
+pwe service.status @{Name="MyService"} | pwe service.stop
 ```
 
 ## All pwe commands
 
-```
-pwe main 	install
-pwe main 	uninstall
-pwe main 	profile
-pwe main 	clear
-	 	
-pwe key		get
-pwe key		activate
-pwe key		deactivate
-pwe key		convert 	@{Password=[String]$Password}
-	 	
-pwe server 	install
-pwe server 	uninstall
-pwe server 	start
-pwe server 	stop
-pwe server 	restart
-pwe server 	status
-	
-pwe choco 	install
-pwe choco 	uninstall
-    
-pwe service	install 	@{Name=[String]$ServiceName; Path=[String]$PathToPSFile}
-pwe service	uninstall 	@{Name=[String]$ServiceName}
-pwe service	start 		@{Name=[String]$ServiceName}
-pwe service	stop 		@{Name=[String]$ServiceName}
-pwe service	restart 	@{Name=[String]$ServiceName}
-pwe service	status 		@{Name=[String]$ServiceName}
-		
-pwe project	install 	@{Name=[String]$ProjectName}
-pwe project	uninstall 	@{Name=[String]$ProjectName}
-pwe project	test 		@{Name=[String]$ProjectName}
-pwe project	upgrade 	@{Name=[String]$ProjectName}
-pwe project	list
-pwe project	upload 		@{Name=[String]$ProjectName}
-pwe project	remove 		@{Name=[String]$ProjectName}
-pwe project	start 		@{Name=[String]$ProjectName}
-pwe project	stop 		@{Name=[String]$ProjectName}
-pwe project	restart 	@{Name=[String]$ProjectName}
-pwe project	status 		@{Name=[String]$ProjectName}
-	 	
-pwe ssh 	install 
-pwe ssh		uninstall
-pwe ssh		register 	@{HostName=[String]$SSHHostName; Password=[string]$Password}
-pwe ssh		registered
-pwe ssh		unregister 	@{HostName=[String]$SSHHostName}
-pwe ssh		add 		@{HostName=[String]$SSHHostName; Size=[Int]$NumberOfSessions}
-pwe ssh		remove 		@{SID=[String]$SessionID}
-pwe ssh		connect 	@{SID=[String]$SessionID}
-pwe ssh		command 	@{SID=[String]$SessionID; ScriptBlock=[ScriptBlock]$ScriptBlock}
-pwe ssh		call 		@{HostName=[String]$SSHHostName; ScriptBlock=[ScriptBlock]$ScriptBlock}
-pwe ssh		copy 		@{HostName=[String]$SSHHostName; Path=[String]$Path; Destination=[String]$DestinationPath}
-	 			
-pwe sshg	add 		@{Name=[String]$GroupName; Hosts=[String[]]$ArrayOfHostnames}
-pwe sshg	remove 		@{Name=[String]$GroupName}
-pwe sshg	list
-pwe sshg	call 		@{Name=[String]$GroupName; ScriptBlock=[ScriptBlock]$ScriptBlock}
-
-pwe job 	start 		@{SID=[String]$SessionID; JID=[String]$JobID; ScriptBlock=[ScriptBlock]$ScriptBlock}
-pwe job		LoadBalance @{HostName=[String]$SSHHostName; JID=[String]$JobID; ScriptBlock=[ScriptBlock]$ScriptBlock}
-pwe job		get 		@{JID=[String]$JobID}
-pwe job		stop 		@{JID=[String]$JobID}
-pwe job		remove 		@{JID=[String]$JobID}
-
-pwe dag 	upload 		@{Path=[String]$DagYamlPath}
-pwe dag		import 		@{Name=[String]$DagName}		/!\ run dag upload first
-pwe dag		init 		@{Name=[String]$DagName}		/!\ run dag import first
-pwe dag		add 		@{Name=[String]$DagName; HostName=[String]$SSHHostName}
-pwe dag		start 		@{Name=[String]$DagName}
-pwe dag		stop 		@{Name=[String]$DagName}
-pwe dag		status 		@{Name=[String]$DagName}
-pwe dag		restart 	@{Name=[String]$DagName}
-pwe dag		retry 		@{Name=[String]$DagName; JID=[String]$JobID; Kind=[String]$NullOrRecurse}
-pwe dag		save 		@{Name=[String]$DagName}
-pwe dag		remove 		@{Name=[String]$DagName}
-pwe dag		import 		@{Name=[String]$DagName}
-pwe dag		list
-pwe dag		last 		@{Name=[String]$DagName}
-
-pwe module 	upload 		@{Name=[String]$ModuleName}
-pwe module	remove 		@{Name=[String]$ModuleName}
-pwe module	help 		@{Name=[String]$ModuleName; options=[String]$NullOrNoShow}
-
-pwe history	add  		@{Command=[String]$Command; Data=[PSObject]$InputObject}
-pwe module	get
-pwe module	clear
-
-```
+Run `pwe -Help` for the full, always-up-to-date command list, or `pwe <command> -Help` / `pwe -Help -Filter <text>` to look up one command or a family of commands (e.g. `pwe -Help -Filter dag`). The same reference lives in [doc/pwe/pwe_main.md](../../doc/pwe/pwe_main.md) if you'd rather read it outside a shell.
 
 

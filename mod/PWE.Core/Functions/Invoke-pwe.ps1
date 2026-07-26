@@ -90,6 +90,8 @@
 	pwe sshg.add @{Name=[String]$SSHGroupName; Hosts=[String[]]$HostNames}
 	pwe sshg.list
 	pwe sshg.call @{Name=[String]$SSHGroupName; ScriptBlock=[ScriptBlock]$ScriptBlock}
+	pwe sshg.host.add @{Name=[String]$SSHGroupName; HostName=[String]$HostName}
+	pwe sshg.host.remove @{Name=[String]$SSHGroupName; HostName=[String]$HostName}
 	pwe sshg.remove @{Name=[String]$SSHGroupName}
 	.EXAMPLE
 	pwe job.start @{SID=[String]$SessionID; JID=[String]$JobName; ScriptBlock=[ScriptBlock]$ScriptBlock}
@@ -118,6 +120,7 @@
 	
 #>
 function invoke-pwe {
+	[CmdletBinding()]
 	param(
 		[Parameter(Position=0)]
 		[ValidateSet(
@@ -181,6 +184,8 @@ function invoke-pwe {
 		"sshg.list",
 		"sshg.call",
 		"sshg.copy",
+		"sshg.host.add",
+		"sshg.host.remove",
 		"job.start",
 		"job.LoadBalance",
 		"job.get",
@@ -199,6 +204,9 @@ function invoke-pwe {
 		"dag.import",
 		"dag.list",
 		"dag.get",
+		"dag.schedule.add",
+		"dag.schedule.remove",
+		"dag.schedule.list",
 		"module.upload",
 		"module.remove",
 		"module.help"
@@ -206,8 +214,19 @@ function invoke-pwe {
 		[AllowEmptyString()]
 		[string]$Command,
 		[Parameter(Position=1, ValueFromPipeline=$true)]
-		[PSObject]$Parameters
+		[PSObject]$Parameters,
+		[Parameter()]
+		[switch]$Help,
+		[Parameter()]
+		[string]$Filter
 	)
+
+	process {
+
+	if ($Help) {
+		Show-PWEHelp -DocPath "$($env:PWEInstallPath)/doc/pwe/pwe_main.md" -Alias "pwe" -Command $Command -Filter $Filter
+		return
+	}
 
 	Write-PWELog -Name pwe -Level DEBUG -String "pwe $Command $(ConvertTo-PWERedactedString -InputObject $Parameters)"
 
@@ -303,6 +322,8 @@ function invoke-pwe {
 		"sshg.list" {Get-PWESSHGList}
 		"sshg.call" {Invoke-PWESSHGCall -Name $Parameters.Name -ScriptBlock $Parameters.ScriptBlock}
 		"sshg.copy" {Invoke-PWESSHGCopy -Name $Parameters.Name -Path $Parameters.Path -Destination $Parameters.Destination}
+		"sshg.host.add" {Add-PWESSHGHost -Name $Parameters.Name -HostName $Parameters.HostName}
+		"sshg.host.remove" {Remove-PWESSHGHost -Name $Parameters.Name -HostName $Parameters.HostName}
 		
 		# Job Section
 		
@@ -327,7 +348,10 @@ function invoke-pwe {
 		"dag.import" {Import-PWEDag -Name $Parameters.Name}
 		"dag.list" {Get-PWEDagList}
 		"dag.get" {Get-PWEDag -Name $Parameters.Name}
-		
+		"dag.schedule.add" {Add-PWEDagSchedule -Name $Parameters.Name -Cron $Parameters.Cron}
+		"dag.schedule.remove" {Remove-PWEDagSchedule -Name $Parameters.Name}
+		"dag.schedule.list" {Get-PWEDagScheduleList}
+
 		# Module section
 		
 		"module.upload" {Invoke-PWEModuleUpload -name $Parameters.Name}
@@ -341,11 +365,15 @@ function invoke-pwe {
 		throw
 	}
 
+	$result = ConvertTo-PWEHashtable -InputObject $result
+
 	if(($null -ne $result) -and ($Command -notlike "key.*")){
 		$result | Out-PWELog -Name pwe -Level DEBUG
 	}
 
 	return $result
+
+	}
 }
 
 New-Alias -Name pwe -Value invoke-pwe

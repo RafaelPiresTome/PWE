@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>PsMermaidTools</id>
+    <version>0.7.0</version>
+    <authors>Steffen Kampmann</authors>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <licenseUrl>https://github.com/abbgrade/PsMermaidTools/blob/develop/LICENSE</licenseUrl>
+    <projectUrl>https://abbgrade.github.io/PsMermaidTools/</projectUrl>
+    <description>PowerShell Module to create Mermaid diagrams.</description>
+    <releaseNotes>https://github.com/abbgrade/PsMermaidTools/blob/develop/CHANGELOG.md</releaseNotes>
+    <copyright>(c) Steffen Kampmann. All rights reserved.</copyright>
+    <tags>mermaid documentation PSModule</tags>
+    <dependencies>
+      <dependency id="Yayaml" version="0.3.0" />
+    </dependencies>
+  </metadata>
+</package>

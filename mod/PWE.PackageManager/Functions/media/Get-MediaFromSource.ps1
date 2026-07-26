@@ -3,7 +3,10 @@ Function Get-MediaFromSource{
 	$frepo = get-repo -Name $repo
 	if($frepo.status -eq "active"){
 		
-		$index = get-yaml -path "$($frepo.Path)/ppm/medias/index.yaml"
+		# Media lives at <repo>/medias (no "ppm/" prefix) - matches where Sync-PPMMedia
+		# writes the index and where Invoke-MediaDownload reads local files from; only
+		# the HTTP route namespace groups it under /api/v2/ppm/medias for consistency.
+		$index = get-yaml -path "$($frepo.Path)/medias/index.yaml"
 		
 		$res = $index | where-object {$_.Name -match "$Name"} | foreach {[PSCustomObject]$_}
 		

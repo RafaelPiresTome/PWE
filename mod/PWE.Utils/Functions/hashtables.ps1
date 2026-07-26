@@ -1,3 +1,56 @@
+function ConvertTo-PWEHashtable {
+	<#
+	.SYNOPSIS
+	Recursively normalizes an object into [hashtable] form.
+
+	.DESCRIPTION
+	Dictionaries (including ordered ones) are rebuilt as plain hashtables, PSCustomObject
+	properties become keys, and arrays/collections are converted element-by-element.
+	Everything else (strings, numbers, and other typed .NET objects like FileInfo) passes
+	through unchanged. Used by invoke-pwe/invoke-pwepm so a command's result is always
+	hashtable-shaped and can be piped straight into the next pwe/ppm call as -Parameters.
+	#>
+	param(
+		[Parameter(ValueFromPipeline)]
+		[AllowNull()]
+		[object]$InputObject
+	)
+
+	process {
+		if ($null -eq $InputObject) {
+			return $InputObject
+		}
+
+		if ($InputObject -is [System.Collections.IDictionary]) {
+			$hash = @{}
+			foreach ($key in $InputObject.Keys) {
+				$hash[$key] = ConvertTo-PWEHashtable -InputObject $InputObject[$key]
+			}
+			return $hash
+		}
+
+		# NOTE: deliberately not "-is [pscustomobject]" - that type accelerator resolves to
+		# [System.Management.Automation.PSObject], and any value that arrived through a
+		# pipeline (even indirectly, like $_ inside the ForEach-Object below) keeps enough
+		# of its PSObject wrapper that the check matches EVERYTHING, including plain
+		# strings - which then get shredded into a hashtable of their own PSObject
+		# properties (Length, etc.). Checking the real runtime type name avoids that trap.
+		if ($InputObject.GetType().Name -eq 'PSCustomObject') {
+			$hash = @{}
+			foreach ($prop in $InputObject.PSObject.Properties) {
+				$hash[$prop.Name] = ConvertTo-PWEHashtable -InputObject $prop.Value
+			}
+			return $hash
+		}
+
+		if (($InputObject -is [System.Collections.IEnumerable]) -and ($InputObject -isnot [string])) {
+			return @($InputObject | ForEach-Object { ConvertTo-PWEHashtable -InputObject $_ })
+		}
+
+		return $InputObject
+	}
+}
+
 function Get-HashtableKey {
     [CmdletBinding(DefaultParameterSetName="Like")]
     param (

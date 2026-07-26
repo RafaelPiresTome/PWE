@@ -1,17 +1,17 @@
-install: D:\PWE\store
 roles:
 - ppm
 - pwe
 source:
-  default: ppmwebrepo
   list:
-  - status: active
+  - path: D:\PWE\repo
+    status: active
     name: ppmrepo
-    path: D:\PWE\repo
-  - status: active
+  - path: https://dashboard.dps.local:9020/api/v2
+    status: active
     name: ppmwebrepo
-    path: https://dashboard.dps.local:9020/api/v2
-  - status: active
+  - path: '\\dashboard.dps.local@SSL\STORE\REPO'
+    status: inactive
     name: ppmwebdavrepo
-    path: '\\dashboard.dps.local@SSL\STORE\REPO'
+  default: ppmwebrepo
+install: D:\PWE\store
 

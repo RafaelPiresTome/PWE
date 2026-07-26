@@ -28,12 +28,17 @@ function Get-PWEService {
 
     process {
         if ($IsWindows) {
-            # Optimize: get all WMI services once
+            # Optimize: get all WMI services once, indexed by name (avoids an O(n^2)
+            # linear re-scan of the full WMI dump for every matched service below -
+            # on a machine with 150-250 services this alone was the main cost of a
+            # `pwe service.status @{name="*"}` call).
             $allWmi = Get-CimInstance Win32_Service
+            $wmiByName = @{}
+            foreach ($w in $allWmi) { $wmiByName[$w.Name] = $w }
             foreach ($pattern in $Name) {
                 $services = Get-Service -Name $pattern -ErrorAction SilentlyContinue
                 foreach ($svc in $services) {
-                    $wmi = $allWmi | Where-Object Name -eq $svc.Name
+                    $wmi = $wmiByName[$svc.Name]
                     $startType = if ($wmi) { $wmi.StartMode } else { "Unknown" }
                     [pscustomobject]@{
                         Name        = $svc.Name

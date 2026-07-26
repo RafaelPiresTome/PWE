@@ -12,8 +12,18 @@ function push-package {
 	$conf = get-config
 	$hrepo = get-repo -name "$repo"
 	if($hrepo.path -match "https://" -or $hrepo.path -match "http://"){
-		Write-PWELog -Name ppm -Level INFO -PSHost -String "cannot push to server ! "
-		Write-PWELog -Name ppm -Level INFO -PSHost -String "Connect to $($pwe.env.url) and upload the wanted package to the wanted repository"
+		# Relay the .tgz to that remote pws server's own /api/v2/upload route, which
+		# handles kind="package" by running its own local `ppm package.push` (see
+		# WEB/root.ps1) - same mechanism as Invoke-MediaImport for kind="media".
+		Write-PWELog -Name ppm -Level INFO -PSHost -String "Relaying package $pkgpath to remote repo $($hrepo.name) ($($hrepo.path)) ..."
+		try{
+			Invoke-RestMethod -Uri "$($hrepo.path.TrimEnd('/'))/api/v2/upload" -Method Post -Form @{FileItem=(Get-Item -Path $pkgpath); kind="package"} | Out-Null
+			Write-PWELog -Name ppm -Level INFO -PSHost -String "Package $pkgpath relayed to $($hrepo.name) successfully"
+		}
+		catch{
+			Write-PWELog -Name ppm -Level ERROR -PSHost -String "Failed to relay package $pkgpath to $($hrepo.name) : $($_.Exception.Message)"
+			throw
+		}
 	}
 	else{
 		

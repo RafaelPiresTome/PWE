@@ -8,6 +8,29 @@ where :
 - $Command is a string (please check below chapter)
 - $Parameters is a powershell object or hashtable providing keys and values (please check below chapter)
 
+`invoke-pwe` accepts `$Parameters` from the pipeline, and it's a real `process {}` block, so piping several hashtables in one pipeline runs the command once per hashtable (`$Command` itself is bound once, from the positional argument):
+``` powershell
+@{Name="host1"}, @{Name="host2"} | pwe service.status
+```
+Whatever a command returns is also normalized into `[hashtable]` (or an array of them) before it comes back — dictionaries and `PSCustomObject`s are converted key-by-key, recursively; everything else (strings, numbers, `FileInfo`, etc.) passes through unchanged. That's what makes chaining two calls work directly:
+``` powershell
+pwe service.status @{Name="MyService"} | pwe service.stop
+```
+
+## Built-in help
+
+`pwe` has its own `-Help` switch, so you don't have to leave the shell to look up a command. It reads straight from this same page (the table below), so it never drifts out of sync with it:
+``` powershell
+# lite: every command, name + one-line description
+pwe -Help
+
+# detail for one exact command (description + parameters)
+pwe dag.start -Help
+
+# free-text filter across command names AND descriptions (no -Help needed on the match)
+pwe -Help -Filter dag
+```
+
 # All commands
 Here are all PWE's available commands : 
 
@@ -71,6 +94,8 @@ Here are all PWE's available commands :
 | sshg.add          | Create a new SSHG                                     | [String]$Name; [String]$Hosts                              |
 | sshg.remove       | Remove SSHG                                           | [String]$Name                                              |
 | sshg.list         | Get all SSHG                                          |                                                            |
+| sshg.host.add     | Add a host to an existing SSHG                        | [String]$Name; [String]$HostName                           |
+| sshg.host.remove  | Remove a host from an existing SSHG                   | [String]$Name; [String]$HostName                           |
 | sshg.call         | Run command to all SSHG hosts                         | [String]$Name; [ScriptBlock]$ScriptBlock                   |
 | job.start         | Start job in a specific session                       | [String]$SID; [String]$JID; [ScriptBlock]$ScriptBlock      |
 | job.LoadBalance   | Start job in the first available session              | [String]$hostname; [String]$JID; [ScriptBlock]$ScriptBlock |
@@ -89,7 +114,10 @@ Here are all PWE's available commands :
 | dag.retry         | retry dag job                                         | [String]$Name; [String]$JID                                |
 | dag.save          | save dag results                                      | [String]$Name                                              |
 | dag.stop          | stop dag                                              | [String]$Name                                              |
-| dag.remove        | remove dag                                            | [String]$Name                                              |
+| dag.remove        | remove dag (stops jobs, deletes the repo definition and any schedule) | [String]$Name                              |
+| dag.schedule.add  | schedule a DAG to run automatically (cron)            | [String]$Name; [String]$Cron                               |
+| dag.schedule.remove | remove a DAG's schedule                             | [String]$Name                                              |
+| dag.schedule.list | list all DAG schedules                                |                                                            |
 | module.upload     | upload module from PPM installed packages             | [String]$Name                                              |
 | module.remove     | remove module from PWE's main module directory        | [String]$Name                                              |
 | module.help       | generate and show README.md module file in browser    | [String]$Name; [bool]$Show                                 |
