@@ -17,6 +17,31 @@ Whatever a command returns is also normalized into `[hashtable]` (or an array of
 pwe service.status @{Name="MyService"} | pwe service.stop
 ```
 
+## Running pwe from outside a bootstrapped shell
+
+`cmd/Invoke-pwe.ps1` is a standalone launcher for when you're not already in a shell that's sourced `conf/pwe.profile.ps1` — `cmd.exe`, an older Windows PowerShell 5.1 session, a scheduled task. It always resolves `pwsh.exe` from `conf/env.yaml`'s `pwshPath` (not whatever `pwsh` happens to resolve to on `PATH`), then bootstraps and:
+``` powershell
+# run one command line, then exit
+Invoke-pwe.ps1 -Command "pwe dag.list"
+
+# drop into an interactive, bootstrapped pwsh session (the default with no switch)
+Invoke-pwe.ps1 -Enter
+
+# connect to the PWE agent if one exists on this machine (pwe agent.test), otherwise
+# print a message pointing at `pwe agent.add` instead of failing
+Invoke-pwe.ps1 -Connect
+```
+Any of the three also accepts `-Profiles <name1>,<name2>` to enable module-path profiles (see below) for that one session only, without touching `conf/modprofiles.yaml`.
+
+## Module-path profiles
+
+Beyond PWE's own core module directory (`ModPath` in `conf/env.yaml`, always loaded), you can register additional, named module directories in `conf/modprofiles.yaml` and turn them on/off with `modpath.*` (see the command table below) — useful for keeping a customer- or environment-specific set of modules separate from PWE's own. `conf/pwe.profile.ps1` adds every profile marked `Enabled` to `$env:PSModulePath` on bootstrap:
+``` powershell
+pwe modpath.add @{Name="customer-a"; Path="D:\CustomerA\mod"}
+pwe modpath.list
+pwe modpath.disable @{Name="customer-a"}
+```
+
 ## Built-in help
 
 `pwe` has its own `-Help` switch, so you don't have to leave the shell to look up a command. It reads straight from this same page (the table below), so it never drifts out of sync with it:
@@ -42,6 +67,11 @@ Here are all PWE's available commands :
 | tmp.get           | Get PWE's tmp directory content                       |                                                            |
 | profile.apply     | Apply PWE's profile as pwsh main profile file         |                                                            |
 | profile.cat       | Show PWE's profile file                               |                                                            |
+| modpath.add       | Register a named, additional module-path profile (enabled by default) | [String]$Name; [String]$Path                |
+| modpath.remove    | Unregister a module-path profile                      | [String]$Name                                              |
+| modpath.list      | List registered module-path profiles and whether they're enabled | |
+| modpath.enable    | Turn a module-path profile on (adds its path to $env:PSModulePath on the next bootstrap) | [String]$Name |
+| modpath.disable   | Turn a module-path profile off                        | [String]$Name                                              |
 | key.get           | Get PWE's main key                                    |                                                            |
 | key.activate      | Import PWE license module and create a new main key   |                                                            |
 | key.deactivate    | Remove pwe license module                             |                                                            |
@@ -75,10 +105,11 @@ Here are all PWE's available commands :
 | project.stop      | Stop service                                          | [String]$Name                                              |
 | project.restart   | Restart service                                       | [String]$Name                                              |
 | project.status    | Get service status                                    | [String]$Name                                              |
-| agent.password    | Set PWE agent password before creation                |                                                            |
+| agent.pwd         | Set PWE agent password before creation                | [String]$Password                                          |
 | agent.add         | Create PWE agent user                                 |                                                            |
 | agent.remove      | Remove PWE agent user                                 |                                                            |
 | agent.connect     | Connect to PWE agent user                             |                                                            |
+| agent.test        | Check whether the PWE agent user already exists       |                                                            |
 | ssh.install       | Install pwe4openssh                                   |                                                            |
 | ssh.uninstall     | Uninstall pwe4openssh                                 |                                                            |
 | ssh.apply         | Apply SSH configuration file                          |                                                            |

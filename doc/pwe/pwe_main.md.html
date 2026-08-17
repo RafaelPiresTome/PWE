@@ -113,6 +113,25 @@ PS &gt; $parameters | pwe $command
 <p>Whatever a command returns is also normalized into <code>[hashtable]</code> (or an array of them) before it comes back — dictionaries and <code>PSCustomObject</code>s are converted key-by-key, recursively; everything else (strings, numbers, <code>FileInfo</code>, etc.) passes through unchanged. That's what makes chaining two calls work directly:</p>
 <pre><code class="language-powershell">pwe service.status @{Name=&quot;MyService&quot;} | pwe service.stop
 </code></pre>
+<h2 id="running-pwe-from-outside-a-bootstrapped-shell">Running pwe from outside a bootstrapped shell</h2>
+<p><code>cmd/Invoke-pwe.ps1</code> is a standalone launcher for when you're not already in a shell that's sourced <code>conf/pwe.profile.ps1</code> — <code>cmd.exe</code>, an older Windows PowerShell 5.1 session, a scheduled task. It always resolves <code>pwsh.exe</code> from <code>conf/env.yaml</code>'s <code>pwshPath</code> (not whatever <code>pwsh</code> happens to resolve to on <code>PATH</code>), then bootstraps and:</p>
+<pre><code class="language-powershell"># run one command line, then exit
+Invoke-pwe.ps1 -Command &quot;pwe dag.list&quot;
+
+# drop into an interactive, bootstrapped pwsh session (the default with no switch)
+Invoke-pwe.ps1 -Enter
+
+# connect to the PWE agent if one exists on this machine (pwe agent.test), otherwise
+# print a message pointing at `pwe agent.add` instead of failing
+Invoke-pwe.ps1 -Connect
+</code></pre>
+<p>Any of the three also accepts <code>-Profiles &lt;name1&gt;,&lt;name2&gt;</code> to enable module-path profiles (see below) for that one session only, without touching <code>conf/modprofiles.yaml</code>.</p>
+<h2 id="module-path-profiles">Module-path profiles</h2>
+<p>Beyond PWE's own core module directory (<code>ModPath</code> in <code>conf/env.yaml</code>, always loaded), you can register additional, named module directories in <code>conf/modprofiles.yaml</code> and turn them on/off with <code>modpath.*</code> (see the command table below) — useful for keeping a customer- or environment-specific set of modules separate from PWE's own. <code>conf/pwe.profile.ps1</code> adds every profile marked <code>Enabled</code> to <code>$env:PSModulePath</code> on bootstrap:</p>
+<pre><code class="language-powershell">pwe modpath.add @{Name=&quot;customer-a&quot;; Path=&quot;D:\CustomerA\mod&quot;}
+pwe modpath.list
+pwe modpath.disable @{Name=&quot;customer-a&quot;}
+</code></pre>
 <h2 id="built-in-help">Built-in help</h2>
 <p><code>pwe</code> has its own <code>-Help</code> switch, so you don't have to leave the shell to look up a command. It reads straight from this same page (the table below), so it never drifts out of sync with it:</p>
 <pre><code class="language-powershell"># lite: every command, name + one-line description
@@ -164,6 +183,31 @@ pwe -Help -Filter dag
 <td>profile.cat</td>
 <td>Show PWE's profile file</td>
 <td></td>
+</tr>
+<tr>
+<td>modpath.add</td>
+<td>Register a named, additional module-path profile (enabled by default)</td>
+<td>[String]$Name; [String]$Path</td>
+</tr>
+<tr>
+<td>modpath.remove</td>
+<td>Unregister a module-path profile</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>modpath.list</td>
+<td>List registered module-path profiles and whether they're enabled</td>
+<td></td>
+</tr>
+<tr>
+<td>modpath.enable</td>
+<td>Turn a module-path profile on (adds its path to $env:PSModulePath on the next bootstrap)</td>
+<td>[String]$Name</td>
+</tr>
+<tr>
+<td>modpath.disable</td>
+<td>Turn a module-path profile off</td>
+<td>[String]$Name</td>
 </tr>
 <tr>
 <td>key.get</td>
@@ -331,9 +375,9 @@ pwe -Help -Filter dag
 <td>[String]$Name</td>
 </tr>
 <tr>
-<td>agent.password</td>
+<td>agent.pwd</td>
 <td>Set PWE agent password before creation</td>
-<td></td>
+<td>[String]$Password</td>
 </tr>
 <tr>
 <td>agent.add</td>
@@ -348,6 +392,11 @@ pwe -Help -Filter dag
 <tr>
 <td>agent.connect</td>
 <td>Connect to PWE agent user</td>
+<td></td>
+</tr>
+<tr>
+<td>agent.test</td>
+<td>Check whether the PWE agent user already exists</td>
 <td></td>
 </tr>
 <tr>

@@ -1,17 +1,17 @@
 list:
-- Kind: standard
-  Version: 9.8.1.0
+- Dependencies: 
   Name: openssh
-  Dependencies: 
+  Kind: standard
   Hash: 4BC09F77519B6128FD9D9E920AB595410281DC13407A7A7FA43B043D933A9260
-- Kind: standard
   Version: 9.8.1.0
+- Dependencies: 
   Name: openssh4pwe
-  Dependencies: 
+  Kind: standard
   Hash: 9816E1ACED7E7DBFF67D16AF8F7AB11086D313FF80B7302D071BFEBF4A218C7D
-- Kind: project
-  Version: 1.0.0
+  Version: 9.8.1.0
+- Dependencies: 
   Name: pws
-  Dependencies: 
-  Hash: 2ABD8FAA358EF41D5E7E71D06E2030A91FEEBE226B542FC5195AB4105C082CC9
+  Kind: project
+  Hash: AF8E786676589370B429FDD0E0546A51B4290449EA7E14468D96F2441626183E
+  Version: 1.0.0
 

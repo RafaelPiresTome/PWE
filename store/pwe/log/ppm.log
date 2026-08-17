@@ -591,3 +591,27 @@ name                           PWE.Core]
 name                           PWE.Core]
 [2026-07-26|18:54:16][INFO][removing package pws ... ]
 [2026-07-26|18:54:16][INFO][removing package pws from indexing ... ]
+[2026-08-11|15:47:30][DEBUG][ppm package.list ]
+[2026-08-17|19:07:24][DEBUG][ppm package.pack Name                           Value
+----                           -----
+Path                           D:\PWE\proj\pws]
+[2026-08-17|19:07:24][INFO][Creating package pws.1.0.0.tgz ...]
+[2026-08-17|19:07:24][DEBUG][ppm package.push Name                           Value
+----                           -----
+Path                           D:\PWE\proj\pws
+Repo                           ppmrepo]
+[2026-08-17|19:07:25][INFO][Pushing package pws to repo ppmrepo from path D:\PWE\proj\pws ]
+[2026-08-17|19:19:15][DEBUG][ppm package.pack Name                           Value
+----                           -----
+Path                           D:\PWE\proj\pws]
+[2026-08-17|19:19:15][INFO][Creating package pws.1.0.0.tgz ...]
+[2026-08-17|19:19:15][DEBUG][ppm package.push Name                           Value
+----                           -----
+Path                           D:\PWE\proj\pws
+Repo                           ppmrepo]
+[2026-08-17|19:19:15][INFO][Pushing package pws to repo ppmrepo from path D:\PWE\proj\pws ]
+[2026-08-17|19:23:48][DEBUG][ppm package.uninstall Name                           Value
+----                           -----
+name                           pws]
+[2026-08-17|19:23:48][DEBUG][ppm package.list ]
+[2026-08-17|19:23:49][WARN][package pws not available or already installed]

@@ -19,6 +19,16 @@
 	# Show profile file
 	pwe profile.cat
 	.EXAMPLE
+	# Register an additional, named module directory (enabled by default)
+	pwe modpath.add @{Name=[String]$ProfileName; Path=[String]$ModuleDirectoryPath}
+	# Remove one
+	pwe modpath.remove @{Name=[String]$ProfileName}
+	# List all registered module-path profiles and whether they're enabled
+	pwe modpath.list
+	# Turn a profile on/off - conf/pwe.profile.ps1 only adds enabled profiles to PSModulePath
+	pwe modpath.enable @{Name=[String]$ProfileName}
+	pwe modpath.disable @{Name=[String]$ProfileName}
+	.EXAMPLE
 	# Get main PWE Key
 	pwe key.get
 	# Create main PWE Key
@@ -130,6 +140,11 @@ function invoke-pwe {
 		"tmp.clear",
 		"profile.apply",
 		"profile.cat",
+		"modpath.add",
+		"modpath.remove",
+		"modpath.list",
+		"modpath.enable",
+		"modpath.disable",
 		"key.get",
 		"key.activate",
 		"key.deactivate",
@@ -167,6 +182,7 @@ function invoke-pwe {
 		"agent.remove",
 		"agent.pwd",
 		"agent.connect",
+		"agent.test",
 		"ssh.install",
 		"ssh.uninstall",
 		"ssh.apply",
@@ -245,7 +261,15 @@ function invoke-pwe {
 		# profile section
 		"profile.apply" {Set-PWEProfile}
 		"profile.cat" {get-content "$($env:PWEInstallPath)/conf/pwe.profile.ps1"}
-		
+
+		# Modpath section (additional, named module-path profiles - see conf/modprofiles.yaml)
+
+		"modpath.add" {Add-PWEModPathProfile -Name $Parameters.Name -Path $Parameters.Path}
+		"modpath.remove" {Remove-PWEModPathProfile -Name $Parameters.Name}
+		"modpath.list" {Get-PWEModPathProfileList}
+		"modpath.enable" {Enable-PWEModPathProfile -Name $Parameters.Name}
+		"modpath.disable" {Disable-PWEModPathProfile -Name $Parameters.Name}
+
 		# Key section
 		
 		"key.get" { Get-PWEKeyFile }
@@ -299,6 +323,7 @@ function invoke-pwe {
 		"agent.remove" { Remove-PWEAgent }
 		"agent.pwd" { New-PWEAgentPassword -Password $Parameters.Password }
 		"agent.connect" {Connect-PWESSHAgent}
+		"agent.test" {Test-PWEAgent}
 		
 		# SSH Section
 		

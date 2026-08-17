@@ -96,18 +96,18 @@ pwe dag.stop @{name="MY_DAG_NAME"}
 ``` powershell
 pwe dag.remove @{name="MY_DAG_NAME"}
 ```
-This stops any of its jobs still running, removes its schedule if it has one (see below), and **deletes** `repo/pwe/dag/MY_DAG_NAME.yaml` - there is no confirmation at the CLI level, unlike the `pws` web page which asks before calling this.
+This stops any of its jobs still running, removes its schedule if it has one (see below), and **deletes** `repo/pwe/dag/MY_DAG_NAME.yaml` - there is no confirmation at the CLI level.
 
 # Per-task logs
 
-Every task's output (and errors) is captured when the job finishes and written via `Write-PWELog`/`Out-PWELog` to `store/pwe/log/dag-MY_DAG_NAME-<jid>.log` - one file per task instance. A retried task (`dag.retry`) appends to the same file, so a task's log keeps the history of all its attempts. From the `pws` web page, the "Detail / Suivi" tab has a "Log" button per task that tails this file live.
+Every task's output (and errors) is captured when the job finishes and written via `Write-PWELog`/`Out-PWELog` to `store/pwe/log/dag-MY_DAG_NAME-<jid>.log` - one file per task instance. A retried task (`dag.retry`) appends to the same file, so a task's log keeps the history of all its attempts.
 
 # Scheduling
 
-A DAG can be triggered automatically on a cron schedule instead of manually, using Pode's native scheduler under the hood (`store/pwe/dag/schedules.yaml` holds the configuration, reloaded into the running `pws` server on every restart):
+`dag.schedule.*` manages `store/pwe/dag/schedules.yaml`, a plain list of `{DagName, Cron, Enabled}` entries:
 ``` powershell
 pwe dag.schedule.add @{Name="MY_DAG_NAME"; Cron="0 6 * * *"}
 pwe dag.schedule.list
 pwe dag.schedule.remove @{Name="MY_DAG_NAME"}
 ```
-The `pws` web page's "Planification" tab manages the same thing, and additionally registers/unregisters the live Pode schedule immediately (no restart needed to take effect there).
+This only writes the configuration - nothing in PWE.Core reads `schedules.yaml` and actually triggers a DAG on its own. `pws` used to (its Pode server re-registered every enabled entry into a live cron scheduler on startup), but that piece was removed along with `pws`'s DAG Orchestrator page now that orchestration lives in O-Kestrator. Treat `schedules.yaml` as a record of intent for whatever *does* end up scheduling DAGs, not as something PWE enforces by itself.

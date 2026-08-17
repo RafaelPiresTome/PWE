@@ -203,16 +203,16 @@ list:
 </ul>
 <pre><code class="language-powershell">pwe dag.remove @{name=&quot;MY_DAG_NAME&quot;}
 </code></pre>
-<p>This stops any of its jobs still running, removes its schedule if it has one (see below), and <strong>deletes</strong> <code>repo/pwe/dag/MY_DAG_NAME.yaml</code> - there is no confirmation at the CLI level, unlike the <code>pws</code> web page which asks before calling this.</p>
+<p>This stops any of its jobs still running, removes its schedule if it has one (see below), and <strong>deletes</strong> <code>repo/pwe/dag/MY_DAG_NAME.yaml</code> - there is no confirmation at the CLI level.</p>
 <h1 id="per-task-logs">Per-task logs</h1>
-<p>Every task's output (and errors) is captured when the job finishes and written via <code>Write-PWELog</code>/<code>Out-PWELog</code> to <code>store/pwe/log/dag-MY_DAG_NAME-&lt;jid&gt;.log</code> - one file per task instance. A retried task (<code>dag.retry</code>) appends to the same file, so a task's log keeps the history of all its attempts. From the <code>pws</code> web page, the &quot;Detail / Suivi&quot; tab has a &quot;Log&quot; button per task that tails this file live.</p>
+<p>Every task's output (and errors) is captured when the job finishes and written via <code>Write-PWELog</code>/<code>Out-PWELog</code> to <code>store/pwe/log/dag-MY_DAG_NAME-&lt;jid&gt;.log</code> - one file per task instance. A retried task (<code>dag.retry</code>) appends to the same file, so a task's log keeps the history of all its attempts.</p>
 <h1 id="scheduling">Scheduling</h1>
-<p>A DAG can be triggered automatically on a cron schedule instead of manually, using Pode's native scheduler under the hood (<code>store/pwe/dag/schedules.yaml</code> holds the configuration, reloaded into the running <code>pws</code> server on every restart):</p>
+<p><code>dag.schedule.*</code> manages <code>store/pwe/dag/schedules.yaml</code>, a plain list of <code>{DagName, Cron, Enabled}</code> entries:</p>
 <pre><code class="language-powershell">pwe dag.schedule.add @{Name=&quot;MY_DAG_NAME&quot;; Cron=&quot;0 6 * * *&quot;}
 pwe dag.schedule.list
 pwe dag.schedule.remove @{Name=&quot;MY_DAG_NAME&quot;}
 </code></pre>
-<p>The <code>pws</code> web page's &quot;Planification&quot; tab manages the same thing, and additionally registers/unregisters the live Pode schedule immediately (no restart needed to take effect there).</p>
+<p>This only writes the configuration - nothing in PWE.Core reads <code>schedules.yaml</code> and actually triggers a DAG on its own. <code>pws</code> used to (its Pode server re-registered every enabled entry into a live cron scheduler on startup), but that piece was removed along with <code>pws</code>'s DAG Orchestrator page now that orchestration lives in O-Kestrator. Treat <code>schedules.yaml</code> as a record of intent for whatever <em>does</em> end up scheduling DAGs, not as something PWE enforces by itself.</p>
 
 </article>
 

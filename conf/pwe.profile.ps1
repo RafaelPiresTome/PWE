@@ -14,6 +14,18 @@ $global:pwe.env = get-yaml "$($env:PWEInstallPath)/conf/env.yaml"
 $global:pwe.prj = get-yaml "$($env:PWEInstallPath)/conf/projects.yaml"
 $global:pwe.info = get-yaml "$($env:PWEInstallPath)/conf/pwe.yaml"
 
+# Additional, named module-path profiles (see `pwe modpath.add/enable/disable`) - the
+# ones marked Enabled get added, on top of the core mod/ directory set above, plus
+# whichever names cmd/Invoke-pwe.ps1's -Profiles passed down for this session only.
+$global:pwe.modprofiles = get-yaml "$($env:PWEInstallPath)/conf/modprofiles.yaml"
+$sessionModProfiles = @()
+if($env:PWE_SESSION_MODPROFILES){ $sessionModProfiles = $env:PWE_SESSION_MODPROFILES -split "," }
+if($null -ne $pwe.modprofiles.list){
+	foreach($mp in @($pwe.modprofiles.list | where-object { $_.Enabled -or ($sessionModProfiles -contains $_.Name) })){
+		$env:PSModulePath += "$($separator)$($mp.Path)"
+	}
+}
+
 # Variables for Windows :
 if($IsWindows){
 	$env:PATH += "$($separator)$($env:PWEInstallPath)/app/nssm/win64/"
