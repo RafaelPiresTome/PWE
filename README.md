@@ -124,7 +124,7 @@ KeepAliveTimeout 6
 MaxKeepAliveRequests 400
 
 ###Cache configuration
-CacheRoot "D:\Apache24\cacheroot"
+CacheRoot "C:\path\to\apache\cacheroot"
 CacheEnable disk "/"
 CacheDirLevels 5
 CacheDirLength 2
@@ -138,8 +138,8 @@ AcceptFilter https none
 <VirtualHost *:9020>
 
 ### Server name and alias	(To Adapt)
-	ServerName pwes.dps-fr.com
-	ServerAlias pwes.dps-fr.com
+	ServerName pwe.example.com
+	ServerAlias pwe.example.com
 
 ### ALL Log files	(To Adapt)
 	ErrorLog logs/PWES_error_log
@@ -152,12 +152,12 @@ AcceptFilter https none
 	SSLProxyEngine On
 
 ### SSL certificate and server private key	(To Adapt)
-	SSLCertificateFile D:/Apache24/conf/ssl/ca3dxserver.crt
-	SSLCertificateKeyFile D:/Apache24/conf/ssl/ca3dxserver.key
+	SSLCertificateFile C:/path/to/apache/conf/ssl/server.crt
+	SSLCertificateKeyFile C:/path/to/apache/conf/ssl/server.key
 
 	ProxyPreserveHost On
 	ProxyRequests Off
-	ServerName www.example.com
+	ServerName pwe.example.com
 	ServerAlias example.com
 	ProxyPass / http://localhost:9050/
 	ProxyPassReverse / http://localhost:9050/
