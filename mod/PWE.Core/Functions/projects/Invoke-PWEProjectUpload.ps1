@@ -6,7 +6,9 @@ function Invoke-PWEProjectUpload {
 		copy-item -Path "$dest/ppm/pkg/$Name" -Destination "$($pwe.env.projpath)/" -recurse
 		
 		if((Test-Path "$($pwe.env.projpath)/$Name/$($Name).proj.yaml")){
-			$yaml = get-yaml -path "$($pwe.env.confpath)/projects.yaml"
+			# @(...) matters: with exactly one project already registered, get-yaml returns
+			# its bare hashtable instead of a 1-element array, breaking .count/.id below.
+			$yaml = @(get-yaml -path "$($pwe.env.confpath)/projects.yaml")
 			if($yaml.count -eq 0){
 				$add = get-yaml -path "$($pwe.env.projpath)/$Name/$($Name).proj.yaml"
 				$yaml += @($add)
@@ -20,7 +22,7 @@ function Invoke-PWEProjectUpload {
 				$yaml += @($add)
 				set-yaml -yaml $yaml -path "$($pwe.env.confpath)/projects.yaml"
 			}
-			$global:pwe.prj = get-yaml "$($env:PWEInstallPath)/conf/projects.yaml"
+			$global:pwe.prj = @(get-yaml "$($env:PWEInstallPath)/conf/projects.yaml")
 		}
 		else{
 			write-output "File $($Name).proj.yaml not found ..."

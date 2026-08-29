@@ -1,6 +1,8 @@
 function Set-PWEProjectProfile {
     param([String]$ProjectName)
-    $Projects = get-yaml -path "$($pwe.env.confpath)/projects.yaml"
+    # @(...) matters: with exactly one project registered, get-yaml returns its bare
+    # hashtable instead of a 1-element array, breaking the Where-Object filter below.
+    $Projects = @(get-yaml -path "$($pwe.env.confpath)/projects.yaml")
     $Project = $projects | where-object {$_.id -eq "$ProjectName"}
     if($Project.Load.Module -ne $null){
         foreach($elem in $Project.Load.Module){

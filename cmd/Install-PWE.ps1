@@ -1,16 +1,17 @@
-# Script Elevation
-if($IsWindows){
-If ((New-Object Security.Principal.WindowsPrincipal $([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -eq $false)
-{
-	Start-Process powershell -Verb RunAs -ArgumentList ('-noprofile -noexit -file "{0}" -elevated -WindowStyle hidden' -f ($myinvocation.MyCommand.Definition))
-	Exit
-}
-}
-
-# Import PWE.Core module
+# PWEInstallPath must be known before elevation-relaunch (needs it to find
+# conf/elevate.ps1/conf/resolve-pwsh.ps1) and before loading the profile.
 $env:PWEInstallPath = (resolve-path "$PSScriptRoot/..").path
 
-# Load PWE Main Profile 
+# Script elevation (Windows only) - shared with cmd/Invoke-pwe.ps1's -Admin switch.
+. "$($env:PWEInstallPath)/conf/elevate.ps1"
+. "$($env:PWEInstallPath)/conf/resolve-pwsh.ps1"
+if(-not (Test-PWEIsElevated)){
+	$pwshExe = Resolve-PWEPwshExecutable -PWEInstallPath $env:PWEInstallPath
+	Start-Process -FilePath $pwshExe -Verb RunAs -ArgumentList @("-NoProfile", "-NoExit", "-File", $MyInvocation.MyCommand.Definition, "-elevated") -WindowStyle Hidden
+	Exit
+}
+
+# Load PWE Main Profile
 . "$($env:PWEInstallPath)/conf/pwe.profile.ps1"
 
 # Running PWE Installation

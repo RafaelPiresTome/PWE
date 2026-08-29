@@ -49,12 +49,12 @@ pwe service.status @{Name="MyService"} | pwe service.stop
 
 ## Features
 
-- **`pwe` — PWE.Core**: PowerShell profile management, SSH sessions and SSH Groups (SSHG), background jobs, DAG-based task orchestration, Windows service management, projects (installable, runnable apps/services), agents, and named module-path profiles for keeping environment-specific modules separate from PWE's own.
+- **`pwe` — PWE.Core**: PowerShell profile management, SSH sessions and SSH Groups (SSHG), background jobs, DAG-based task orchestration, Windows service management, projects (installable, runnable apps/services), agents, and **psenvs** (named, switchable module directories — like a Python `venv`, but for `$env:PSModulePath`) for keeping environment-specific modules separate from PWE's own.
 - **`ppm` — PWE.PackageManager**: a real package manager (`.tgz` packages, versioned repositories, local or remote-over-HTTP) plus a small Puppet-like configuration-management layer — declare a `state.yaml` of resources (`pPackage`, `pService`, `pFile`, `pDirectory`, `pEnvVar`, `pUser`, `pCommand`, each with `test()`/`get()`/`set()`) and `apply`/`dry-run`/check its `status`, locally or against a remote host.
 - **`pws` — PWE WebServer** *(optional)*: a [Pode](https://github.com/Badgerati/Pode)/[Pode.Web](https://github.com/Badgerati/Pode.Web) admin panel exposing most of `pwe`/`ppm` through a browser — packages, SSH/SSHG, per-user accounts and themes, host metrics — installed like any other PWE project.
 - **Cross-platform**: `$IsWindows`/`$IsLinux` branches throughout rather than a Windows-only core; runs on PowerShell 7+ on either.
-- **Extensible module directories**: register additional, named module-path profiles (`pwe modpath.*`) and turn them on persistently or per-session, without touching PWE's own `mod/`.
-- **Standalone launcher**: `cmd/Invoke-pwe.ps1` runs `pwe` from outside an already-bootstrapped shell (`cmd.exe`, an older PowerShell session, a scheduled task) via the exact `pwsh` install PWE is configured for.
+- **Extensible module directories**: register additional, named psenvs (`pwe psenv.*`) and turn them on persistently or per-session, without touching PWE's own `mod/`.
+- **Standalone launcher**: `cmd/Invoke-pwe.ps1`/`.sh`/`.cmd` runs `pwe` from outside an already-bootstrapped shell (`cmd.exe`, an older PowerShell session, a scheduled task) — and works the same whether PWE is installed at a fixed location or run **portably**, self-locating from wherever the folder was copied to (a USB key, another drive, another machine), with nothing installed. `.cmd` wraps the `.ps1` for callers with no PowerShell-specific setup at all.
 
 ## Documentation
 
@@ -76,7 +76,8 @@ Before installing, configure `$env:PWEInstallPath/conf/env.yaml`:
 | `choco` | `true`/`false` — install/uninstall the embedded on-premise Chocolatey alongside PWE. |
 | `url` | The PWE WebServer's URL — lets a `Client`-role machine find it for packages/media. |
 | `agent` | Name of the local user account used as PWE's SSH agent identity. |
-| `pwshPath` | Path to the PowerShell Core install PWE should use (defaults to `$PSHOME`). |
+| `pwshPath` | Directory of the PowerShell Core install PWE should use (defaults to `$PSHOME`). |
+| `PwshExe` | Optional: the **full path** to a specific `pwsh` binary to use instead — e.g. a portable PowerShell Core build. Takes priority over `pwshPath` everywhere PWE spawns a pwsh process (see `conf/resolve-pwsh.ps1`, [pwe/pwe_main.md](doc/pwe/pwe_main.md)). Empty by default. |
 | `PWEInstallPath` / `BinPath` / `RepoPath` / `TmpPath` / `ModPath` / `DocPath` / `AppPath` / `CmdPath` / `StorePath` / `ProjPath` / `ConfPath` | PWE's own directories — each can live outside `PWEInstallPath` and, where noted below, be shared across machines. `RepoPath` and `StorePath` are commonly pointed at a shared location so a fleet reads the same package repository and log/state store. |
 
 ## Install / uninstall
@@ -96,15 +97,18 @@ Per-module setup notes, if any, live in each module's own `readme.md` (`$($pwe.e
 
 **Working offline?** A certificate check against an unreachable host can slow things down — run `./cmd/Set-PWETunning.ps1` to bypass it.
 
-## Running pwe from anywhere
+## Running pwe from anywhere (installed or portable)
 
-`cmd/Invoke-pwe.ps1` bootstraps and runs `pwe` via the configured `pwsh` install, without needing an already-sourced profile:
+`cmd/Invoke-pwe.ps1` (`cmd/Invoke-pwe.sh` on Linux/macOS/WSL, `cmd/Invoke-pwe.cmd` from plain `cmd.exe`/Explorer/a scheduled task) bootstraps and runs `pwe` without needing an already-sourced profile. It self-locates the PWE root from its own position, so the same script works whether PWE is installed at a fixed location or the whole folder was just copied somewhere else — no install step required:
 
 ```powershell
 Invoke-pwe.ps1 -Command "pwe dag.list"   # run one command line, then exit
 Invoke-pwe.ps1 -Enter                    # drop into an interactive, bootstrapped session
 Invoke-pwe.ps1 -Connect                  # connect to the PWE agent, if one exists
+Invoke-pwe.ps1 -Admin -Command "..."     # Windows only: UAC-relaunch elevated first if needed
 ```
+
+Point `conf/env.yaml`'s `PwshExe` at a specific `pwsh` binary (e.g. a portable PowerShell Core build) to have every pwsh process PWE spawns — this launcher included — use that exact copy.
 
 ## Reverse proxy example
 

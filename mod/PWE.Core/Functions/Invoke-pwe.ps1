@@ -19,15 +19,16 @@
 	# Show profile file
 	pwe profile.cat
 	.EXAMPLE
-	# Register an additional, named module directory (enabled by default)
-	pwe modpath.add @{Name=[String]$ProfileName; Path=[String]$ModuleDirectoryPath}
+	# Register a psenv - a named, additional module directory (enabled by default),
+	# similar in spirit to a Python venv but for $env:PSModulePath
+	pwe psenv.add @{Name=[String]$PSEnvName; Path=[String]$ModuleDirectoryPath}
 	# Remove one
-	pwe modpath.remove @{Name=[String]$ProfileName}
-	# List all registered module-path profiles and whether they're enabled
-	pwe modpath.list
-	# Turn a profile on/off - conf/pwe.profile.ps1 only adds enabled profiles to PSModulePath
-	pwe modpath.enable @{Name=[String]$ProfileName}
-	pwe modpath.disable @{Name=[String]$ProfileName}
+	pwe psenv.remove @{Name=[String]$PSEnvName}
+	# List all registered psenvs and whether they're enabled
+	pwe psenv.list
+	# Turn a psenv on/off - conf/pwe.profile.ps1 only adds enabled psenvs to PSModulePath
+	pwe psenv.enable @{Name=[String]$PSEnvName}
+	pwe psenv.disable @{Name=[String]$PSEnvName}
 	.EXAMPLE
 	# Get main PWE Key
 	pwe key.get
@@ -69,6 +70,9 @@
 	.EXAMPLE
 	pwe project.upload @{Name=[String]$ProjectName}
 	pwe project.install @{Name=[String]$ProjectName}
+	# Loads a registered project's declared modules/scripts/assemblies into the
+	# current session without starting it as its own process (unlike project.start)
+	pwe project.init @{Name=[String]$ProjectName}
 	pwe project.upgrade @{Name=[String]$ProjectName}
 	pwe project.test @{Name=[String]$ProjectName}
 	pwe project.list @{Name=[String]$ProjectName}
@@ -127,7 +131,17 @@
 	pwe module.upload @{Name=[String]$ModuleName}
 	pwe module.remove @{Name=[String]$ModuleName}
 	pwe module.help @{Name=[String]$ModuleName; Show=[Bool]$TrueOrFalse}
-	
+	.EXAMPLE
+	# Shared pwe/ppm command history - see mod/PWE.Utils/Functions/logs.ps1
+	# List the last commands run (either alias, most recent first)
+	pwe history.list
+	pwe history.list @{Last=[Int]$Count}
+	pwe history.list @{Alias=[String]"pwe"} # or "ppm"
+	# Search past commands by substring
+	pwe history.search @{Query=[String]$Text}
+	# Rerun entry #N from history.list/history.search's Index column
+	pwe history.rerun @{Index=[Int]$N}
+
 #>
 function invoke-pwe {
 	[CmdletBinding()]
@@ -140,11 +154,11 @@ function invoke-pwe {
 		"tmp.clear",
 		"profile.apply",
 		"profile.cat",
-		"modpath.add",
-		"modpath.remove",
-		"modpath.list",
-		"modpath.enable",
-		"modpath.disable",
+		"psenv.add",
+		"psenv.remove",
+		"psenv.list",
+		"psenv.enable",
+		"psenv.disable",
 		"key.get",
 		"key.activate",
 		"key.deactivate",
@@ -225,7 +239,10 @@ function invoke-pwe {
 		"dag.schedule.list",
 		"module.upload",
 		"module.remove",
-		"module.help"
+		"module.help",
+		"history.list",
+		"history.search",
+		"history.rerun"
 		)]
 		[AllowEmptyString()]
 		[string]$Command,
@@ -246,6 +263,13 @@ function invoke-pwe {
 
 	Write-PWELog -Name pwe -Level DEBUG -String "pwe $Command $(ConvertTo-PWERedactedString -InputObject $Parameters)"
 
+	# Recorded separately from the DEBUG line above (see Add-PWEHistoryEntry) -
+	# skipped for history.* itself so replaying old commands doesn't clutter
+	# the history with "pwe history.rerun ..." meta-entries.
+	if($Command -notlike "history.*"){
+		Add-PWEHistoryEntry -Alias pwe -Line $MyInvocation.Line
+	}
+
 	try {
 	$result = switch($command){
 		
@@ -262,13 +286,14 @@ function invoke-pwe {
 		"profile.apply" {Set-PWEProfile}
 		"profile.cat" {get-content "$($env:PWEInstallPath)/conf/pwe.profile.ps1"}
 
-		# Modpath section (additional, named module-path profiles - see conf/modprofiles.yaml)
+		# PSEnv section (named, additional module directories - like a Python venv but
+		# for $env:PSModulePath - see conf/psenvs.yaml)
 
-		"modpath.add" {Add-PWEModPathProfile -Name $Parameters.Name -Path $Parameters.Path}
-		"modpath.remove" {Remove-PWEModPathProfile -Name $Parameters.Name}
-		"modpath.list" {Get-PWEModPathProfileList}
-		"modpath.enable" {Enable-PWEModPathProfile -Name $Parameters.Name}
-		"modpath.disable" {Disable-PWEModPathProfile -Name $Parameters.Name}
+		"psenv.add" {Add-PWEPSEnv -Name $Parameters.Name -Path $Parameters.Path}
+		"psenv.remove" {Remove-PWEPSEnv -Name $Parameters.Name}
+		"psenv.list" {Get-PWEPSEnvList}
+		"psenv.enable" {Enable-PWEPSEnv -Name $Parameters.Name}
+		"psenv.disable" {Disable-PWEPSEnv -Name $Parameters.Name}
 
 		# Key section
 		
@@ -306,6 +331,7 @@ function invoke-pwe {
 		# Project section
 		
 		"project.install" {Invoke-PWEProjectInstall -Name $Parameters.Name}
+		"project.init" {Initialize-PWEProject -Name $Parameters.Name}
 		"project.uninstall" {Invoke-PWEProjectUninstall -Name $Parameters.Name}
 		"project.test" {Invoke-PWEProjectTest -Name $Parameters.Name}
 		"project.upgrade" {Invoke-PWEProjectUpgrade -Name $Parameters.Name}
@@ -382,6 +408,12 @@ function invoke-pwe {
 		"module.upload" {Invoke-PWEModuleUpload -name $Parameters.Name}
 		"module.remove" {Remove-PWEModule -name $Parameters.Name}
 		"module.help" {New-ModuleMarkdown -Name $Parameters.Name -Show $Parameters.Show}
+
+		# History section (shared pwe/ppm command history - see mod/PWE.Utils/Functions/logs.ps1)
+
+		"history.list" {Get-PWEHistory -Last $Parameters.Last -Alias $Parameters.Alias}
+		"history.search" {Search-PWEHistory -Query $Parameters.Query}
+		"history.rerun" {Invoke-PWEHistoryRerun -Index $Parameters.Index}
 
 	}
 	}

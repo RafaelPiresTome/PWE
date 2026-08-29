@@ -113,8 +113,8 @@ PS &gt; $parameters | pwe $command
 <p>Whatever a command returns is also normalized into <code>[hashtable]</code> (or an array of them) before it comes back — dictionaries and <code>PSCustomObject</code>s are converted key-by-key, recursively; everything else (strings, numbers, <code>FileInfo</code>, etc.) passes through unchanged. That's what makes chaining two calls work directly:</p>
 <pre><code class="language-powershell">pwe service.status @{Name=&quot;MyService&quot;} | pwe service.stop
 </code></pre>
-<h2 id="running-pwe-from-outside-a-bootstrapped-shell">Running pwe from outside a bootstrapped shell</h2>
-<p><code>cmd/Invoke-pwe.ps1</code> is a standalone launcher for when you're not already in a shell that's sourced <code>conf/pwe.profile.ps1</code> — <code>cmd.exe</code>, an older Windows PowerShell 5.1 session, a scheduled task. It always resolves <code>pwsh.exe</code> from <code>conf/env.yaml</code>'s <code>pwshPath</code> (not whatever <code>pwsh</code> happens to resolve to on <code>PATH</code>), then bootstraps and:</p>
+<h2 id="running-pwe-from-outside-a-bootstrapped-shell-installed-or-portable">Running pwe from outside a bootstrapped shell (installed or portable)</h2>
+<p><code>cmd/Invoke-pwe.ps1</code> (<code>cmd/Invoke-pwe.sh</code> for Linux/macOS/WSL, <code>cmd/Invoke-pwe.cmd</code> for plain <code>cmd.exe</code>/Explorer/a scheduled task with no PowerShell-specific setup at all) is a standalone launcher for when you're not already in a shell that's sourced <code>conf/pwe.profile.ps1</code> — <code>cmd.exe</code>, an older Windows PowerShell 5.1 session, a scheduled task — <strong>or when PWE isn't installed at all</strong>. It self-locates the PWE root from its own position, so it works unchanged whether this folder lives at a fixed, registered location or was just copied wholesale to a USB key, a network share, or a different drive letter/machine — no <code>Install-PWE.ps1</code> step and nothing written to <code>$PROFILE.AllUsersAllHosts</code> required. It bootstraps through <code>conf/init.ps1</code>, which derives every <code>conf/env.yaml</code> <code>*Path</code> key fresh from that resolved root instead of trusting the file's own (possibly stale, different-machine) absolute paths:</p>
 <pre><code class="language-powershell"># run one command line, then exit
 Invoke-pwe.ps1 -Command &quot;pwe dag.list&quot;
 
@@ -125,13 +125,74 @@ Invoke-pwe.ps1 -Enter
 # print a message pointing at `pwe agent.add` instead of failing
 Invoke-pwe.ps1 -Connect
 </code></pre>
-<p>Any of the three also accepts <code>-Profiles &lt;name1&gt;,&lt;name2&gt;</code> to enable module-path profiles (see below) for that one session only, without touching <code>conf/modprofiles.yaml</code>.</p>
-<h2 id="module-path-profiles">Module-path profiles</h2>
-<p>Beyond PWE's own core module directory (<code>ModPath</code> in <code>conf/env.yaml</code>, always loaded), you can register additional, named module directories in <code>conf/modprofiles.yaml</code> and turn them on/off with <code>modpath.*</code> (see the command table below) — useful for keeping a customer- or environment-specific set of modules separate from PWE's own. <code>conf/pwe.profile.ps1</code> adds every profile marked <code>Enabled</code> to <code>$env:PSModulePath</code> on bootstrap:</p>
-<pre><code class="language-powershell">pwe modpath.add @{Name=&quot;customer-a&quot;; Path=&quot;D:\CustomerA\mod&quot;}
-pwe modpath.list
-pwe modpath.disable @{Name=&quot;customer-a&quot;}
+<p>From Linux/macOS/WSL:</p>
+<pre><code class="language-bash">./cmd/Invoke-pwe.sh -Command &quot;pwe dag.list&quot;
 </code></pre>
+<p>From plain <code>cmd.exe</code> (or a double-click in Explorer, a scheduled task's &quot;Program/script&quot; field, etc. — no PowerShell knowledge required):</p>
+<pre><code class="language-bat">cmd\Invoke-pwe.cmd -Command &quot;pwe dag.list&quot;
+</code></pre>
+<p>Any of the three also accepts <code>-PSEnvs &lt;name1&gt;,&lt;name2&gt;</code> to enable psenvs (see below) for that one session only, without touching <code>conf/psenvs.yaml</code>, and <code>-Modules &lt;name1&gt;,&lt;name2&gt;</code> to <code>Import-Module</code> specific modules once bootstrapped — useful together, since a psenv only makes its modules <em>importable</em>, not actually imported (PowerShell's own autoloading only kicks in on first use of one of the module's commands):</p>
+<pre><code class="language-powershell">Invoke-pwe.ps1 -Enter -PSEnvs &quot;customer-a&quot; -Modules &quot;CustomerA.Tools&quot;
+</code></pre>
+<p>A module that fails to import prints a warning and is skipped — it doesn't abort the rest of the bootstrap or the other requested modules.</p>
+<p><code>Invoke-pwe.cmd</code> is a thin dispatcher, not a reimplementation: it just finds something able to run <code>Invoke-pwe.ps1</code> (<code>pwsh.exe</code> on <code>PATH</code> if present, else the always-present Windows PowerShell 5.1 <code>powershell.exe</code>) and hands off — every real decision (root, <code>pwsh</code> resolution, bootstrap) still happens inside the one <code>.ps1</code>. This is also why <code>Invoke-pwe.ps1</code>'s own <code>pwsh</code>-resolution logic is written to tolerate running under 5.1 itself (<code>$IsWindows</code> doesn't exist there), not just under 7+.</p>
+<h3 id="which-pwsh-pwe-actually-runs-under">Which <code>pwsh</code> PWE actually runs under</h3>
+<p><code>conf/resolve-pwsh.ps1</code> (<code>Resolve-PWEPwshExecutable</code>) answers this once, the same way, everywhere PWE spawns a pwsh process — <code>Invoke-pwe.ps1</code>, <code>conf/init.ps1</code>, <code>cmd/Install-PWE.ps1</code>, and <code>Start-PWEProject</code> (spawning a project's own process) all call it instead of each guessing independently. Resolution order:</p>
+<ol>
+<li><code>conf/env.yaml</code>'s <strong><code>PwshExe</code></strong> — an explicit <strong>full path</strong> to the binary to use. Empty by default; set this to plug PWE into a portable PowerShell Core build anywhere on disk (a USB key, a network share, wherever) and every nested pwsh spawn PWE does will use that exact binary too, not just the entry point.</li>
+<li>A bundled runtime at <code>app/pwsh/</code> — reserved for a future fully-offline distribution, not shipped by default.</li>
+<li><code>conf/env.yaml</code>'s <code>pwshPath</code> (a directory) + the platform's exe name — the original convention.</li>
+<li>Whatever <code>pwsh</code> resolves to on <code>PATH</code>.</li>
+<li><code>$PSHOME</code> + the platform's exe name — the pwsh actually running the current process, as a last resort.</li>
+</ol>
+<p><code>conf/init.ps1</code> stores the resolved answer at <code>$pwe.env.PwshExe</code> for the rest of the session to reuse.</p>
+<p><code>conf/init.ps1</code> is the shared bootstrap core behind both this and <code>conf/pwe.profile.ps1</code> — the installed profile flow calls it with <code>-TrustEnvPaths</code> (an installed PWE's <code>env.yaml</code> is known to describe this exact machine, so its absolute paths are trusted as-is), while <code>Invoke-pwe.ps1</code>/<code>.sh</code> omit that switch so paths are always derived fresh from wherever the script is actually running from — correct in both the installed and portable case, since an installed PWE's root and its <code>env.yaml</code>-described root are the same place anyway.</p>
+<h3 id="auto-elevation-admin">Auto-elevation (<code>-Admin</code>)</h3>
+<p><code>Invoke-pwe.ps1</code>/<code>.cmd</code>/<code>.sh</code> (and, sharing the same check, <code>cmd/Install-PWE.ps1</code>) accept <code>-Admin</code>. <strong>Windows only</strong> — Linux has no UAC-equivalent here, a command needing root just fails with its normal permission error, same as without <code>-Admin</code>. If the current process isn't already elevated, <code>-Admin</code> relaunches the exact same bootstrap+command under a new UAC-elevated <code>pwsh</code> (<code>conf/elevate.ps1</code>'s <code>Test-PWEIsElevated</code>) instead of running inline, then exits the original (non-elevated) process — you'll get the standard UAC consent prompt:</p>
+<pre><code class="language-powershell">Invoke-pwe.ps1 -Admin -Command &quot;pwe service.install @{name='PWS'; path='...'}&quot;
+</code></pre>
+<p>Already elevated? <code>-Admin</code> is a no-op and it just runs inline, same as without the switch.</p>
+<h2 id="upgrading-an-installed-pwe-update-pwe.ps1">Upgrading an installed PWE (<code>update-pwe.ps1</code>)</h2>
+<p><code>cmd/update-pwe.ps1</code> upgrades a <em>separate, already-installed</em> PWE instance from this copy — the fleet scenario: this checkout is the &quot;new version,&quot; <code>-TargetPath</code> points at wherever the older install actually lives (a different machine's install, or a different local path):</p>
+<pre><code class="language-powershell">./cmd/update-pwe.ps1 -TargetPath &quot;D:\Deployed\PWE&quot; -WhatIf   # preview first
+./cmd/update-pwe.ps1 -TargetPath &quot;D:\Deployed\PWE&quot;            # then actually run it
+./cmd/update-pwe.ps1 -TargetPath &quot;\\server\share\PWE&quot; -Admin  # elevate first if needed (Windows)
+</code></pre>
+<p>What it does, precisely:</p>
+<ul>
+<li><strong><code>mod/</code> and <code>cmd/</code></strong> — every file here that's new or changed gets copied into the target. Nothing already in the target that isn't present here is ever deleted, unless you pass <code>-Prune</code> — a target may have extra modules installed via <code>ppm package.install</code> (kind <code>module</code>) that this copy of PWE knows nothing about.</li>
+<li><strong><code>conf/</code>'s own scripts</strong> (<code>pwe.profile.ps1</code>, <code>init.ps1</code>, <code>resolve-pwsh.ps1</code>, <code>elevate.ps1</code>) get the same additive-copy treatment — they're PWE's code, not user data.</li>
+<li><strong><code>conf/</code>'s config files</strong> (<code>env.yaml</code>, <code>ppm.yaml</code>, <code>pwe.yaml</code>, <code>projects.yaml</code>, <code>psenvs.yaml</code>, <code>ssh.yaml</code>) get a <strong>key-level merge</strong>, never a file overwrite: a key that's new in this version and missing from the target's copy gets added; every key the target already has keeps its existing value, always. The one structural change so far — <code>modprofiles.yaml</code> becoming <code>psenvs.yaml</code> — is migrated automatically, preserving every registered psenv.</li>
+<li><strong>Never touched, under any flag</strong>: <code>store/</code> (installed-package index, logs, DAG state, databases), <code>repo/</code> (the package catalog), <code>proj/</code> (installed project instances), the target's secrets (<code>pwe.key</code>, <code>agent.pwd</code>, <code>pwe_dps_agent*</code>), <code>conf/ppm.yaml.save</code>, and <code>conf/sshd_config.*</code>.</li>
+<li>The target's <code>conf/</code> is backed up first (to <code>&lt;target&gt;/tmp/update-pwe-backup-&lt;timestamp&gt;/</code>) unless <code>-SkipBackup</code> is passed. Safe to run more than once — an already-up-to-date target reports everything as unchanged.</li>
+</ul>
+<h2 id="psenvs">psenvs</h2>
+<p>Beyond PWE's own core module directory (<code>ModPath</code> in <code>conf/env.yaml</code>, always loaded), you can register additional, named module directories — <strong>psenvs</strong> — in <code>conf/psenvs.yaml</code> and turn them on/off with <code>psenv.*</code> (see the command table below). The name/idea borrows from Python's <code>venv</code>: a psenv is a named, switchable extra location on <code>$env:PSModulePath</code>, useful for keeping a customer- or environment-specific set of modules separate from PWE's own. <code>conf/pwe.profile.ps1</code>/<code>conf/init.ps1</code> add every psenv marked <code>Enabled</code> to <code>$env:PSModulePath</code> on bootstrap — and <code>psenv.add</code>/<code>.remove</code>/<code>.enable</code>/<code>.disable</code> also update the <em>current</em> session's <code>$env:PSModulePath</code> immediately, so there's no need to start a new session just to pick up the change:</p>
+<pre><code class="language-powershell">pwe psenv.add @{Name=&quot;customer-a&quot;; Path=&quot;D:\CustomerA\mod&quot;}
+pwe psenv.list
+pwe psenv.disable @{Name=&quot;customer-a&quot;}
+</code></pre>
+<p>Enable one for a single session only (without touching <code>conf/psenvs.yaml</code>) via <code>Invoke-pwe.ps1</code>/<code>.cmd</code>/<code>.sh</code>'s <code>-PSEnvs</code>:</p>
+<pre><code class="language-powershell">Invoke-pwe.ps1 -Enter -PSEnvs &quot;customer-a&quot;
+</code></pre>
+<h2 id="command-history">Command history</h2>
+<p><code>pwe</code> and <code>ppm</code> share one command history (<code>store/pwe/log/history.jsonl</code>) covering both aliases, most recent first — list it, search it by substring, and rerun any past entry by its <code>Index</code> (from either <code>history.list</code> or <code>history.search</code>) without retyping it:</p>
+<pre><code class="language-powershell"># every command run so far (both pwe and ppm), most recent first
+pwe history.list
+
+# only the last N
+pwe history.list @{Last=10}
+
+# only one alias
+pwe history.list @{Alias=&quot;ppm&quot;}
+
+# search by substring
+pwe history.search @{Query=&quot;dag.start&quot;}
+
+# rerun entry #3 from either of the above
+pwe history.rerun @{Index=3}
+</code></pre>
+<p><code>history.rerun</code> replays the exact original line as typed, so it works for a <code>ppm ...</code> entry too (and vice versa) — it isn't limited to whichever alias you call it from.</p>
 <h2 id="built-in-help">Built-in help</h2>
 <p><code>pwe</code> has its own <code>-Help</code> switch, so you don't have to leave the shell to look up a command. It reads straight from this same page (the table below), so it never drifts out of sync with it:</p>
 <pre><code class="language-powershell"># lite: every command, name + one-line description
@@ -185,28 +246,28 @@ pwe -Help -Filter dag
 <td></td>
 </tr>
 <tr>
-<td>modpath.add</td>
-<td>Register a named, additional module-path profile (enabled by default)</td>
+<td>psenv.add</td>
+<td>Register a psenv - a named, additional module directory (enabled by default)</td>
 <td>[String]$Name; [String]$Path</td>
 </tr>
 <tr>
-<td>modpath.remove</td>
-<td>Unregister a module-path profile</td>
+<td>psenv.remove</td>
+<td>Unregister a psenv</td>
 <td>[String]$Name</td>
 </tr>
 <tr>
-<td>modpath.list</td>
-<td>List registered module-path profiles and whether they're enabled</td>
+<td>psenv.list</td>
+<td>List registered psenvs and whether they're enabled</td>
 <td></td>
 </tr>
 <tr>
-<td>modpath.enable</td>
-<td>Turn a module-path profile on (adds its path to $env:PSModulePath on the next bootstrap)</td>
+<td>psenv.enable</td>
+<td>Turn a psenv on (adds its path to $env:PSModulePath immediately, this session included)</td>
 <td>[String]$Name</td>
 </tr>
 <tr>
-<td>modpath.disable</td>
-<td>Turn a module-path profile off</td>
+<td>psenv.disable</td>
+<td>Turn a psenv off</td>
 <td>[String]$Name</td>
 </tr>
 <tr>
@@ -608,6 +669,21 @@ pwe -Help -Filter dag
 <td>module.help</td>
 <td>generate and show README.md.html module file in browser</td>
 <td>[String]$Name; [bool]$Show</td>
+</tr>
+<tr>
+<td>history.list</td>
+<td>list the shared pwe/ppm command history, most recent first</td>
+<td>[Int]$Last; [String]$Alias</td>
+</tr>
+<tr>
+<td>history.search</td>
+<td>search the shared command history for a substring</td>
+<td>[String]$Query</td>
+</tr>
+<tr>
+<td>history.rerun</td>
+<td>rerun a past command by its history.list/.search Index</td>
+<td>[Int]$Index</td>
 </tr>
 </tbody>
 </table>
