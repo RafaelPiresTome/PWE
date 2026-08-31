@@ -5,6 +5,7 @@
 ![PowerShell](https://img.shields.io/badge/PowerShell-7%2B-5391FE?logo=powershell&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 ![Status](https://img.shields.io/badge/status-active%20development-brightgreen)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 PWE gives you two commands — `pwe` and `ppm` — and builds everything else on top of them: SSH fleets, DAG-based job orchestration, a package manager with its own Puppet-style configuration-management resources, and an optional web admin panel. One dotted-command shape (`pwe <command> $parameters`) everywhere, cross-platform from the ground up, no external dependencies beyond PowerShell Core and OpenSSH.
 
@@ -19,6 +20,7 @@ PWE gives you two commands — `pwe` and `ppm` — and builds everything else on
 - [Running pwe from anywhere](#running-pwe-from-anywhere)
 - [Reverse proxy example](#reverse-proxy-example)
 - [About](#about)
+- [License](#license)
 
 ## Why PWE
 
@@ -176,3 +178,7 @@ AcceptFilter https none
 PWE is built by [DPS (Digital Product Simulation)](https://dps-fr.com/), a company working on PLM (Product Lifecycle Management) deployment. It exists because we wanted PLM deployment automation to speak one language end to end — PowerShell — rather than stitching together whatever each platform happened to ship with.
 
 None of this would exist without [PowerShell Core](https://github.com/powershell/powershell) itself, or without [Badgerati](https://github.com/Badgerati)'s [Pode](https://github.com/Badgerati/Pode)/[Pode.Web](https://github.com/Badgerati/Pode.Web), which power the optional `pws` web admin panel — go check out both projects.
+
+## License
+
+[Apache License 2.0](LICENSE).
